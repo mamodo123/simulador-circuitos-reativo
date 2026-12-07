@@ -1,7 +1,7 @@
 \chapter{Resultados e Discussão}
 \label{cap:resultados}
 
-Este capítulo apresenta os resultados obtidos com a execução dos circuitos de exemplo descritos no Capítulo~\ref{cap:proposta}, comparando a saída produzida pelo simulador com o comportamento teoricamente esperado. Em seguida, descrevem-se os testes automatizados que verificam esses resultados e os recursos de observação e depuração que o simulador oferece, comparados aos de outras ferramentas, e discutem-se as limitações da abordagem.
+Este capítulo apresenta os resultados obtidos com a execução dos circuitos de exemplo descritos no Capítulo~\ref{cap:proposta}, comparando a saída produzida pela biblioteca com o comportamento teoricamente esperado. Em seguida, descrevem-se os testes automatizados que verificam esses resultados e os recursos de observação e depuração que a biblioteca oferece, comparados aos de outras ferramentas, e discutem-se as limitações da abordagem.
 
 \section{Validação dos Circuitos Implementados}
 \label{sec:validacao}
@@ -25,7 +25,7 @@ Após \texttt{a.output = [T, T, T]} & \texttt{[F, F, F]} \\
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
@@ -63,7 +63,7 @@ $A$ & $B$ & $C_{in}$ & Soma & \textit{Carry-out} \\
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
@@ -97,7 +97,7 @@ Os dois circuitos com laço de realimentação foram validados pulsando o \texti
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
@@ -121,7 +121,7 @@ estado apos o pulso: signal = [True]
 \end{verbatim}
 \end{minipage}
 \begin{center}
-\footnotesize Fonte: elaborado pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborado pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{quadro}
 
@@ -152,7 +152,7 @@ O mesmo contador foi refeito trocando o \texttt{BehavioralAdder} pelo \texttt{Ri
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
@@ -178,7 +178,7 @@ $S$ & $R$ & $Q$ \\
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
@@ -197,13 +197,13 @@ clock sobe de novo com D=0 -> Q=[False] (capturou o novo D)
 \end{verbatim}
 \end{minipage}
 \begin{center}
-\footnotesize Fonte: elaborado pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborado pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{quadro}
 
 O resultado confirma que o \texttt{DFlipFlop} reproduz, a partir de portas lógicas reais, o mesmo comportamento observável do \texttt{BehavioralRegister}: a saída só se atualiza no instante da borda de subida do \textit{clock}, permanecendo estável mesmo que $D$ mude enquanto o \textit{clock} está em nível alto ou baixo.
 
-O \textit{flip-flop} \textit{toggle} da Seção~\ref{sec:composicao} foi então reproduzido substituindo o \texttt{BehavioralRegister} pelo \texttt{DFlipFlop} (isto é, realimentando a própria saída, invertida, de volta para a entrada $D$). Diferentemente do \texttt{BehavioralRegister}, que quebra qualquer ciclo de realimentação lendo \texttt{data\_in} apenas no instante exato da borda de \textit{clock}, o \texttt{DFlipFlop} depende inteiramente da separação de transparência entre o \textit{latch} mestre e o \textit{latch} escravo (Seção~\ref{sec:latches}) para que essa realimentação não degenere em um laço puramente combinacional: a ordem de notificação do simulador (Seção~\ref{sec:motor-interno}) garante que \texttt{not\_clock} feche o \textit{latch} mestre antes de as portas do \textit{latch} escravo serem notificadas, preservando essa separação a cada pulso de \textit{clock}. O resultado é apresentado na Tabela~\ref{tab:toggle-dff}.
+O \textit{flip-flop} \textit{toggle} da Seção~\ref{sec:composicao} foi então reproduzido substituindo o \texttt{BehavioralRegister} pelo \texttt{DFlipFlop} (isto é, realimentando a própria saída, invertida, de volta para a entrada $D$). Diferentemente do \texttt{BehavioralRegister}, que quebra qualquer ciclo de realimentação lendo \texttt{data\_in} apenas no instante exato da borda de \textit{clock}, o \texttt{DFlipFlop} depende inteiramente da separação de transparência entre o \textit{latch} mestre e o \textit{latch} escravo (Seção~\ref{sec:latches}) para que essa realimentação não degenere em um laço puramente combinacional: a ordem de notificação da biblioteca (Seção~\ref{sec:motor-interno}) garante que \texttt{not\_clock} feche o \textit{latch} mestre antes de as portas do \textit{latch} escravo serem notificadas, preservando essa separação a cada pulso de \textit{clock}. O resultado é apresentado na Tabela~\ref{tab:toggle-dff}.
 
 \begin{table}[H]
 \centering
@@ -223,11 +223,11 @@ Estado inicial & 1 \\
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
-A sequência alterna estritamente a cada pulso, com o mesmo padrão observado para o \textit{flip-flop} \textit{toggle} construído sobre o \texttt{BehavioralRegister} (Seção~\ref{sec:log-propagacao}), a menos de uma defasagem de fase: o estado inicial começa em 1 em vez de 0. Em um circuito físico, o valor de $Q$ antes do primeiro pulso de \textit{clock} seria indeterminado; no simulador, ele é sempre o mesmo, mas arbitrário: decorre do valor inicial atribuído ao \texttt{BitArray} de proxy usado para fechar o laço do \texttt{SRLatch} (\texttt{[False]}, Linha 7 do Algoritmo~\ref{alg:srlatch}), que faz com que $Q = \overline{R}$ na construção e, portanto, $Q = 1$ enquanto o \textit{latch} não está habilitado. Trata-se de um artefato da inicialização, e não de um defeito na propagação.
+A sequência alterna estritamente a cada pulso, com o mesmo padrão observado para o \textit{flip-flop} \textit{toggle} construído sobre o \texttt{BehavioralRegister} (Seção~\ref{sec:log-propagacao}), a menos de uma defasagem de fase: o estado inicial começa em 1 em vez de 0. Em um circuito físico, o valor de $Q$ antes do primeiro pulso de \textit{clock} seria indeterminado; na biblioteca, ele é sempre o mesmo, mas arbitrário: decorre do valor inicial atribuído ao \texttt{BitArray} de proxy usado para fechar o laço do \texttt{SRLatch} (\texttt{[False]}, Linha 7 do Algoritmo~\ref{alg:srlatch}), que faz com que $Q = \overline{R}$ na construção e, portanto, $Q = 1$ enquanto o \textit{latch} não está habilitado. Trata-se de um artefato da inicialização, e não de um defeito na propagação.
 
 Para validar esse comportamento em uma escala maior do que um único \textit{flip-flop}, o contador de 3 \textit{bits} montado com \texttt{RippleCarryAdder} (Seção~\ref{sec:contador-portas}) foi reconstruído trocando também o \texttt{BehavioralRegister} pelo \texttt{DFlipFlopRegister} (Seção~\ref{sec:dflipflop-register}), um registrador de N \textit{bits} montado inteiramente com portas lógicas. A Tabela~\ref{tab:comparacao-registradores} compara o resultado, lado a lado, com o contador de referência (que usa o \texttt{BehavioralRegister}).
 
@@ -252,7 +252,7 @@ Estado inicial & \texttt{None} & 111 \\
 \hline
 \end{tabular}
 \begin{center}
-\footnotesize Fonte: elaborada pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborada pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{table}
 
@@ -263,16 +263,16 @@ As duas sequências são idênticas, inclusive no pulso em que o \textit{overflo
 
 Os resultados apresentados na seção anterior foram inicialmente obtidos executando o programa \texttt{experiments.py} (Apêndice~\ref{ap:testes-exemplos}) e comparando visualmente sua saída com o comportamento esperado. Para que essa validação seja reproduzível e não dependa de inspeção manual, cada um desses resultados foi transformado em um caso de teste automatizado no arquivo \texttt{tests/test\_circuitos.py} (Apêndice~\ref{ap:testes-exemplos}), escrito com o módulo \texttt{unittest} da biblioteca padrão de Python. Os testes verificam, por meio de asserções, a porta NOT reativa, o meio-somador, o somador completo nas oito combinações de entrada, o \texttt{RippleCarryAdder} de 3 \textit{bits} em todas as 64 combinações de operandos (incluindo o \texttt{carry\_out}), a captura do \texttt{BehavioralRegister} apenas na borda de subida, os três contadores ao longo de nove pulsos de \textit{clock}, o \textit{latch} SR, o \texttt{DFlipFlop} isolado e os dois \textit{flip-flops} \textit{toggle}.
 
-Um dos testes cobre especificamente o defeito de detecção de borda do \texttt{BehavioralRegister} descrito na Seção~\ref{sec:register}: com o \textit{clock} representado como lista (\texttt{BitArray([False])}), ele verifica que o valor capturado não muda na borda de descida. Esse teste falhava com a versão anterior do componente e passa com a versão atual. Os treze testes são executados com o comando \texttt{python -m unittest discover -s tests -t .} e, na versão final do simulador, todos passam.
+Um dos testes cobre especificamente o defeito de detecção de borda do \texttt{BehavioralRegister} descrito na Seção~\ref{sec:register}: com o \textit{clock} representado como lista (\texttt{BitArray([False])}), ele verifica que o valor capturado não muda na borda de descida. Esse teste falhava com a versão anterior do componente e passa com a versão atual. Os treze testes são executados com o comando \texttt{python -m unittest discover -s tests -t .} e, na versão final da biblioteca, todos passam.
 
 \section{Recursos de Observação e Depuração}
 \label{sec:observacao}
 
-Como cada componente do simulador é um objeto Python comum, e a propagação acontece por chamadas de função entre esses objetos (Seção~\ref{sec:motor-interno}), o estudante pode observar e interrogar o circuito usando a mesma linguagem com que o construiu, sem nenhuma ferramenta adicional. Dois desses recursos já foram usados neste capítulo: a impressão do estado a cada ciclo de \textit{clock} (Tabelas~\ref{tab:contador-toggle} a \ref{tab:comparacao-registradores}) e o registro da ordem de propagação dentro de um único pulso (Quadro~\ref{qua:log-toggle}). Esta seção apresenta outros cinco, todos reunidos no programa \texttt{recursos\_observacao.py} (Apêndice~\ref{ap:testes-exemplos}) e executados para produzir as saídas reproduzidas a seguir, e compara esses recursos aos oferecidos pelas ferramentas discutidas no Capítulo~\ref{cap:trabalhos}.
+Como cada componente da biblioteca é um objeto Python comum, e a propagação acontece por chamadas de função entre esses objetos (Seção~\ref{sec:motor-interno}), o estudante pode observar e interrogar o circuito usando a mesma linguagem com que o construiu, sem nenhuma ferramenta adicional. Dois desses recursos já foram usados neste capítulo: a impressão do estado a cada ciclo de \textit{clock} (Tabelas~\ref{tab:contador-toggle} a \ref{tab:comparacao-registradores}) e o registro da ordem de propagação dentro de um único pulso (Quadro~\ref{qua:log-toggle}). Esta seção apresenta outros cinco, todos reunidos no programa \texttt{recursos\_observacao.py} (Apêndice~\ref{ap:testes-exemplos}) e executados para produzir as saídas reproduzidas a seguir, e compara esses recursos aos oferecidos pelas ferramentas discutidas no Capítulo~\ref{cap:trabalhos}.
 
 \subsection{Estados Transitórios (\textit{Glitches})}
 
-Em um somador estrutural, o resultado não aparece de uma só vez: cada estágio só pode calcular sua soma depois de receber o \textit{carry} do estágio anterior, e a saída passa por valores intermediários até se estabilizar. No simulador, basta registrar um \textit{listener} na saída do somador para observar esses valores. O Exemplo~\ref{ex:transitorios} monta, sobre as mesmas entradas, um \texttt{RippleCarryAdder} e um \texttt{BehavioralAdder} de 4 \textit{bits}, e altera a entrada \texttt{b} de forma que o \textit{carry} precise atravessar três estágios ($0111 + 0001$).
+Em um somador estrutural, o resultado não aparece de uma só vez: cada estágio só pode calcular sua soma depois de receber o \textit{carry} do estágio anterior, e a saída passa por valores intermediários até se estabilizar. Na biblioteca, basta registrar um \textit{listener} na saída do somador para observar esses valores. O Exemplo~\ref{ex:transitorios} monta, sobre as mesmas entradas, um \texttt{RippleCarryAdder} e um \texttt{BehavioralAdder} de 4 \textit{bits}, e altera a entrada \texttt{b} de forma que o \textit{carry} precise atravessar três estágios ($0111 + 0001$).
 
 \begin{exemplo}[H]
 \caption{Observação dos estados transitórios de um somador.}
@@ -307,11 +307,11 @@ comportamental: 1000
 \end{verbatim}
 \end{minipage}
 \begin{center}
-\footnotesize Fonte: elaborado pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborado pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{quadro}
 
-Esse resultado torna visível, de forma concreta, a diferença entre as duas descrições e a natureza sequencial da propagação do \textit{carry} em um \textit{ripple-carry adder}. É preciso, porém, interpretá-lo com cuidado: como o simulador não modela atraso de propagação (Seção~\ref{sec:limitacoes}), a sequência exata de valores intermediários é determinada pela ordem de notificação dos \textit{listeners}, e não por atrasos físicos. Ela ilustra qualitativamente o fenômeno, mas não prevê os transitórios de um circuito real específico.
+Esse resultado torna visível, de forma concreta, a diferença entre as duas descrições e a natureza sequencial da propagação do \textit{carry} em um \textit{ripple-carry adder}. É preciso, porém, interpretá-lo com cuidado: como a biblioteca não modela atraso de propagação (Seção~\ref{sec:limitacoes}), a sequência exata de valores intermediários é determinada pela ordem de notificação dos \textit{listeners}, e não por atrasos físicos. Ela ilustra qualitativamente o fenômeno, mas não prevê os transitórios de um circuito real específico.
 
 \subsection{Atividade de Chaveamento}
 
@@ -350,13 +350,13 @@ Como mostra o Quadro~\ref{qua:atividade}, somar 1 a \texttt{00000000} altera um 
 \end{verbatim}
 \end{minipage}
 \begin{center}
-\footnotesize Fonte: elaborado pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborado pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{quadro}
 
 \subsection{Sondas com Asserções}
 
-Um \textit{listener} não precisa apenas imprimir valores: ele pode verificar uma condição e interromper a simulação quando ela é violada, funcionando como uma sonda que vigia o circuito continuamente. O Exemplo~\ref{ex:sonda} registra, nas entradas de um \texttt{SRLatch}, uma sonda que detecta a combinação inválida $S = R = 1$ (Seção~\ref{sec:latches}) no exato instante em que ela ocorre.
+Um \textit{listener} não precisa apenas imprimir valores: ele pode verificar uma condição e interromper a execução quando ela é violada, funcionando como uma sonda que vigia o circuito continuamente. O Exemplo~\ref{ex:sonda} registra, nas entradas de um \texttt{SRLatch}, uma sonda que detecta a combinação inválida $S = R = 1$ (Seção~\ref{sec:latches}) no exato instante em que ela ocorre.
 
 \begin{exemplo}[H]
 \caption{Sonda que detecta a combinação inválida do \textit{latch} SR.}
@@ -391,7 +391,7 @@ AssertionError: combinação inválida S = R = 1
 \end{verbatim}
 \end{minipage}
 \begin{center}
-\footnotesize Fonte: elaborado pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborado pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{quadro}
 
@@ -421,7 +421,7 @@ b.output = [False, True]                     # 11 + 01
 \end{center}
 \end{exemplo}
 
-O resultado, apresentado no Quadro~\ref{qua:caminho}, é o caminho do \textit{carry} pelo circuito: a mudança em \texttt{b} chega ao \textit{bit} menos significativo por um \texttt{BitSlice}, gera um \textit{carry} na porta \texttt{And} (\texttt{and\_ab}) e na porta \texttt{Or} (\texttt{carry\_out}) do primeiro estágio e é repassada às portas \texttt{And} (\texttt{and\_xor\_carry}) e \texttt{Or} do segundo estágio (Figura~\ref{fig:full-adder}). O mesmo efeito pode ser obtido de forma interativa colocando uma chamada a \texttt{breakpoint()} dentro do \textit{listener}: a simulação é pausada no meio da propagação e o depurador padrão do Python permite inspecionar cada componente da pilha.
+O resultado, apresentado no Quadro~\ref{qua:caminho}, é o caminho do \textit{carry} pelo circuito: a mudança em \texttt{b} chega ao \textit{bit} menos significativo por um \texttt{BitSlice}, gera um \textit{carry} na porta \texttt{And} (\texttt{and\_ab}) e na porta \texttt{Or} (\texttt{carry\_out}) do primeiro estágio e é repassada às portas \texttt{And} (\texttt{and\_xor\_carry}) e \texttt{Or} do segundo estágio (Figura~\ref{fig:full-adder}). O mesmo efeito pode ser obtido de forma interativa colocando uma chamada a \texttt{breakpoint()} dentro do \textit{listener}: a execução é pausada no meio da propagação e o depurador padrão do Python permite inspecionar cada componente da pilha.
 
 \begin{quadro}[H]
 \centering
@@ -433,7 +433,7 @@ BitArray -> BitSlice -> And -> Or -> And -> Or
 \end{verbatim}
 \end{minipage}
 \begin{center}
-\footnotesize Fonte: elaborado pelo autor (2026), com base na execução do simulador.
+\footnotesize Fonte: elaborado pelo autor (2026), com base na execução da biblioteca.
 \end{center}
 \end{quadro}
 
@@ -457,7 +457,7 @@ print("64 combinações verificadas: as duas descrições são equivalentes")
 
 \subsection{Comparação com Outras Ferramentas}
 
-Vários desses recursos têm equivalentes em outras ferramentas: simuladores de HDL oferecem diagramas de tempo e asserções; o CircuitVerse combina atrasos configuráveis por componente com um diagrama de tempo, que permite observar transitórios e condições de corrida; e o Logisim permite avançar a propagação passo a passo pela interface. A diferença está na forma como são oferecidos. Nas ferramentas gráficas e nos simuladores de HDL, cada recurso é uma funcionalidade pronta, com comportamento definido pela ferramenta; no simulador deste trabalho, todos eles são escritos pelo próprio estudante, em poucas linhas de Python, sobre o mesmo mecanismo de \textit{listeners} que faz o circuito funcionar, e podem ser combinados ou adaptados livremente. A Tabela~\ref{tab:recursos-ferramentas} resume essa comparação para as ferramentas discutidas no Capítulo~\ref{cap:trabalhos}.
+Vários desses recursos têm equivalentes em outras ferramentas: simuladores de HDL oferecem diagramas de tempo e asserções; o CircuitVerse combina atrasos configuráveis por componente com um diagrama de tempo, que permite observar transitórios e condições de corrida; e o Logisim permite avançar a propagação passo a passo pela interface. A diferença está na forma como são oferecidos. Nas ferramentas gráficas e nos simuladores de HDL, cada recurso é uma funcionalidade pronta, com comportamento definido pela ferramenta; na biblioteca deste trabalho, todos eles são escritos pelo próprio estudante, em poucas linhas de Python, sobre o mesmo mecanismo de \textit{listeners} que faz o circuito funcionar, e podem ser combinados ou adaptados livremente. A Tabela~\ref{tab:recursos-ferramentas} resume essa comparação para as ferramentas discutidas no Capítulo~\ref{cap:trabalhos}.
 
 \begin{table}[H]
 \centering
@@ -482,24 +482,24 @@ Fonte: elaborada pelo autor (2026), com base nas ferramentas descritas no Capít
 \end{center}
 \end{table}
 
-A coluna ``Sim. HDL'' agrupa simuladores como GHDL e ModelSim, cujos recursos variam entre si; as indicações ``P'' refletem recursos como a visualização de ciclos delta e a cobertura de alternância de sinais (\textit{toggle coverage}), disponíveis apenas em parte desses simuladores. Para MyHDL e PyRTL, ``Py'' indica que o recurso pode ser escrito em Python sobre os sinais da biblioteca, mas a propagação em si continua encapsulada em seu núcleo de simulação (Seção~\ref{sec:hdls-python}), o que impede, por exemplo, reconstruir o caminho de uma mudança porta a porta. O traço comum da última coluna é, portanto, o argumento central deste trabalho visto sob outro ângulo: o mecanismo de simulação é parte do código que o estudante lê e escreve.
+A coluna ``Sim. HDL'' agrupa simuladores como GHDL e ModelSim, cujos recursos variam entre si; as indicações ``P'' refletem recursos como a visualização de ciclos delta e a cobertura de alternância de sinais (\textit{toggle coverage}), disponíveis apenas em parte desses simuladores. Para MyHDL e PyRTL, ``Py'' indica que o recurso pode ser escrito em Python sobre os sinais da biblioteca, mas a propagação em si continua encapsulada em seu núcleo de simulação (Seção~\ref{sec:hdls-python}), o que impede, por exemplo, reconstruir o caminho de uma mudança porta a porta. O traço comum da última coluna é, portanto, o argumento central deste trabalho visto sob outro ângulo: o mecanismo de propagação é parte do código que o estudante lê e escreve.
 
 \section{Limitações da Abordagem}
 \label{sec:limitacoes}
 
-A validação dos circuitos de exemplo também expôs limitações da implementação atual, relevantes tanto para o uso didático do simulador quanto para trabalhos futuros:
+A validação dos circuitos de exemplo também expôs limitações da implementação atual, relevantes tanto para o uso didático da biblioteca quanto para trabalhos futuros:
 
 \begin{itemize}
     \item As portas \texttt{Or}, \texttt{And} e \texttt{Xor} assumem que as duas entradas possuem o mesmo número de \textit{bits}, comparando-as índice a índice; não há verificação explícita desse pré-requisito, e um descompasso de tamanho resulta em erro de execução (\texttt{IndexError}) em vez de uma mensagem de erro didática;
     \item O \texttt{BehavioralRegister} suporta apenas um único sinal de \texttt{clock}, sem sinais adicionais como \textit{reset} assíncrono ou \textit{enable} independente do \textit{clock};
-    \item O simulador não modela atraso de propagação: todas as portas reagem instantaneamente, no mesmo instante lógico. Isso é suficiente para os circuitos combinacionais e para todos os circuitos sequenciais testados neste trabalho, incluindo o \texttt{DFlipFlop} realimentado sobre si mesmo (Seção~\ref{sec:contador-portas-real}), desde que a ordem de notificação dos \textit{listeners} respeite a ordem de construção dos componentes; a ausência de um modelo de tempo simulado permanece, ainda assim, uma limitação em relação a um simulador de eventos discretos completo, e não há garantia de que topologias de realimentação através de \textit{latches} mais complexas do que as testadas aqui estabilizem sob a mesma convenção de ordenação.
+    \item A biblioteca não modela atraso de propagação: todas as portas reagem instantaneamente, no mesmo instante lógico. Isso é suficiente para os circuitos combinacionais e para todos os circuitos sequenciais testados neste trabalho, incluindo o \texttt{DFlipFlop} realimentado sobre si mesmo (Seção~\ref{sec:contador-portas-real}), desde que a ordem de notificação dos \textit{listeners} respeite a ordem de construção dos componentes; a ausência de um modelo de tempo simulado permanece, ainda assim, uma limitação em relação a um simulador de eventos discretos completo, e não há garantia de que topologias de realimentação através de \textit{latches} mais complexas do que as testadas aqui estabilizem sob a mesma convenção de ordenação.
 \end{itemize}
 
 \section{Discussão}
 \label{sec:discussao}
 
-Os resultados obtidos indicam que o modelo de propagação reativa, baseado no padrão \textit{Observer}, é adequado para reproduzir corretamente o comportamento de circuitos digitais combinacionais e sequenciais de pequena escala: em todos os circuitos testados, a saída do simulador correspondeu exatamente ao comportamento esperado, incluindo os dois tratamentos de \textit{overflow} discutidos (o truncamento do \texttt{BehavioralAdder}, Seção~\ref{sec:behavioral-adder}, e o \texttt{carry\_out} do \texttt{RippleCarryAdder}, Seção~\ref{sec:contador-portas}).
+Os resultados obtidos indicam que o modelo de propagação reativa, baseado no padrão \textit{Observer}, é adequado para reproduzir corretamente o comportamento de circuitos digitais combinacionais e sequenciais de pequena escala: em todos os circuitos testados, a saída da biblioteca correspondeu exatamente ao comportamento esperado, incluindo os dois tratamentos de \textit{overflow} discutidos (o truncamento do \texttt{BehavioralAdder}, Seção~\ref{sec:behavioral-adder}, e o \texttt{carry\_out} do \texttt{RippleCarryAdder}, Seção~\ref{sec:contador-portas}).
 
-A coexistência desses dois somadores no simulador não é uma inconsistência, mas um reflexo do objetivo geral deste trabalho: apoiar o aprendizado dos conceitos introdutórios da disciplina de Circuitos e Técnicas Digitais. O \texttt{RippleCarryAdder} representa a forma tecnicamente correta de montar um somador, inteiramente a partir de portas lógicas, e evidencia como o \textit{overflow} surge da própria topologia do circuito. Já o \texttt{BehavioralAdder} demonstra que o simulador permite misturar Python ``puro'' com o restante do circuito reativo quando o objeto de estudo do momento é outro (por exemplo, o comportamento do registrador), sem obrigar o estudante a montar toda a aritmética com portas lógicas antes de poder experimentar com registradores e realimentação. O mesmo raciocínio vale para o par \texttt{BehavioralRegister} e \texttt{DFlipFlopRegister}. Os circuitos implementados cobrem, assim, os elementos centrais dessa etapa inicial do currículo: portas lógicas, propagação de sinais, um somador (nas duas variantes) e um componente de memória sensível a \textit{clock} (também nas duas variantes). A implementação inteiramente em Python, sem dependências externas, mantém o ambiente de execução idêntico ao já utilizado pelo estudante na disciplina de Programação Orientada a Objetos, eliminando a barreira de ferramental discutida na motivação (Capítulo~\ref{cap:introducao}).
+A coexistência desses dois somadores na biblioteca não é uma inconsistência, mas um reflexo do objetivo geral deste trabalho: apoiar o aprendizado dos conceitos introdutórios da disciplina de Circuitos e Técnicas Digitais. O \texttt{RippleCarryAdder} representa a forma tecnicamente correta de montar um somador, inteiramente a partir de portas lógicas, e evidencia como o \textit{overflow} surge da própria topologia do circuito. Já o \texttt{BehavioralAdder} demonstra que a biblioteca permite misturar Python ``puro'' com o restante do circuito reativo quando o objeto de estudo do momento é outro (por exemplo, o comportamento do registrador), sem obrigar o estudante a montar toda a aritmética com portas lógicas antes de poder experimentar com registradores e realimentação. O mesmo raciocínio vale para o par \texttt{BehavioralRegister} e \texttt{DFlipFlopRegister}. Os circuitos implementados cobrem, assim, os elementos centrais dessa etapa inicial do currículo: portas lógicas, propagação de sinais, um somador (nas duas variantes) e um componente de memória sensível a \textit{clock} (também nas duas variantes). A implementação inteiramente em Python, sem dependências externas, mantém o ambiente de execução idêntico ao já utilizado pelo estudante na disciplina de Programação Orientada a Objetos, eliminando a barreira de ferramental discutida na motivação (Capítulo~\ref{cap:introducao}).
 
-Por outro lado, as limitações apontadas na seção anterior, em particular a ausência de outros componentes combinacionais comuns, como multiplexadores, delimitam o alcance atual do simulador a um conjunto reduzido de conceitos introdutórios, não sendo ainda suficiente para representar circuitos de maior complexidade, como uma \gls{ula} ou um banco de registradores. Essas limitações são retomadas como sugestões de trabalhos futuros no Capítulo~\ref{cap:conclusao}.
+Por outro lado, as limitações apontadas na seção anterior, em particular a ausência de outros componentes combinacionais comuns, como multiplexadores, delimitam o alcance atual da biblioteca a um conjunto reduzido de conceitos introdutórios, não sendo ainda suficiente para representar circuitos de maior complexidade, como uma \gls{ula} ou um banco de registradores. Essas limitações são retomadas como sugestões de trabalhos futuros no Capítulo~\ref{cap:conclusao}.

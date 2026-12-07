@@ -37,3 +37,20 @@ latex/_minted*/
 
 # Fonte gerada automaticamente da versão comparativa (o PDF é mantido)
 latex/main-diff.tex
+
+# Apresentação: intermediários do LaTeX
+apresentacao/_minted*/
+apresentacao/*.aux
+apresentacao/*.log
+apresentacao/*.nav
+apresentacao/*.out
+apresentacao/*.snm
+apresentacao/*.toc
+apresentacao/*.vrb
+
+# Artigo: intermediários do LaTeX
+artigo/*.aux
+artigo/*.log
+artigo/*.bbl
+artigo/*.blg
+artigo/*.out

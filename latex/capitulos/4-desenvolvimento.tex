@@ -6,7 +6,7 @@ Este capítulo apresenta a proposta deste trabalho e descreve sua realização: 
 \section{Visão Geral da Proposta}
 \label{sec:visao-proposta}
 
-A proposta consiste em uma biblioteca de simulação de circuitos digitais, e não em uma ferramenta gráfica ou uma linguagem de descrição de \textit{hardware}: o estudante escreve Python comum, instanciando e conectando objetos que representam sinais, portas lógicas e componentes sequenciais, e observa o comportamento do circuito diretamente no interpretador ou em um \textit{script}. Não há passo de compilação/síntese separado, nem ambiente de desenvolvimento dedicado: qualquer instalação padrão de Python 3, sem dependências externas, é suficiente. O código-fonte completo da biblioteca está reproduzido no Apêndice~\ref{ap:biblioteca}, e os testes automatizados e os programas de exemplo usados no Capítulo~\ref{cap:resultados}, no Apêndice~\ref{ap:testes-exemplos}. Todo esse material, com as instruções de instalação e uso, também está disponível em repositório público \cite{esteche2026}, no endereço \url{https://github.com/mamodo123/simulador-circuitos-reativo}.
+A proposta consiste em uma biblioteca para modelagem de circuitos digitais, e não em uma ferramenta gráfica ou uma linguagem de descrição de \textit{hardware}: o estudante escreve Python comum, instanciando e conectando objetos que representam sinais, portas lógicas e componentes sequenciais, e observa o comportamento do circuito diretamente no interpretador ou em um \textit{script}. A biblioteca não contém um motor de simulação, isto é, um núcleo separado que agende eventos ou percorra o circuito a cada ciclo: o comportamento do circuito é produto da própria modelagem, pois cada objeto recalcula seu valor e notifica os objetos ligados a ele quando esse valor muda (Seção~\ref{sec:motor-interno}). Não há passo de compilação/síntese separado, nem ambiente de desenvolvimento dedicado: qualquer instalação padrão de Python 3, sem dependências externas, é suficiente. O código-fonte completo da biblioteca está reproduzido no Apêndice~\ref{ap:biblioteca}, e os testes automatizados e os programas de exemplo usados no Capítulo~\ref{cap:resultados}, no Apêndice~\ref{ap:testes-exemplos}. Todo esse material, com as instruções de instalação e uso, também está disponível em repositório público \cite{esteche2026}, no endereço \url{https://github.com/mamodo123/simulador-circuitos-reativo}.
 
 Tecnicamente, a proposta se resume a dois compromissos de projeto:
 
@@ -20,7 +20,7 @@ O restante deste capítulo descreve a implementação que realiza essa proposta:
 \section{Visão Geral da Arquitetura}
 \label{sec:visao-arquitetura}
 
-Todos os componentes do simulador seguem o mesmo contrato, definido informalmente pelas seguintes três operações:
+Todos os componentes da biblioteca seguem o mesmo contrato, definido informalmente pelas seguintes três operações:
 
 \begin{itemize}
     \item uma propriedade \texttt{output}, que expõe o valor atual do sinal do componente (um valor booleano ou uma lista de valores booleanos);
@@ -113,11 +113,11 @@ A Figura~\ref{fig:propagacao} ilustra essa cadeia de observadores para o circuit
 \section{Representação de Sinais}
 \label{sec:sinais}
 
-O pacote \texttt{signals} contém as três classes responsáveis por representar sinais/barramentos de \textit{bits}.
+O pacote \texttt{signals} contém as três classes responsáveis por representar sinais (vetores de \textit{bits}).
 
 \subsection{\texttt{BitArray}}
 
-A classe \texttt{BitArray} representa um sinal, seja ele um \textit{bit} único ou um barramento de múltiplos \textit{bits}. Em termos de circuito, um \texttt{BitArray} de um único \textit{bit} corresponde a um fio, e um \texttt{BitArray} de N \textit{bits} corresponde a um conjunto de N fios agrupados em um barramento, como ilustra a Figura~\ref{fig:fios}.
+A classe \texttt{BitArray} representa um sinal, seja ele um \textit{bit} único ou um vetor de múltiplos \textit{bits}. Em termos de circuito, um \texttt{BitArray} de um único \textit{bit} corresponde a um fio, e um \texttt{BitArray} de N \textit{bits} corresponde a um conjunto de N fios agrupados em um barramento, como ilustra a Figura~\ref{fig:fios}.
 
 \begin{figure}[H]
 \centering
@@ -180,14 +180,14 @@ O uso do decorador \texttt{@property} (Linhas 6 e 10 do Algoritmo~\ref{alg:bitar
 
 \subsection{\texttt{BitSlice} e \texttt{Bus}}
 
-As portas lógicas (Seção~\ref{sec:portas}) operam elemento a elemento sobre barramentos do mesmo tamanho, mas não propagam \textit{carry} entre posições de \textit{bit}. Para montar um somador de N \textit{bits} com propagação de \textit{carry} (Seção~\ref{sec:somador-portas}), é preciso operar em cada \textit{bit} individualmente. Duas classes auxiliares resolvem esse problema:
+As portas lógicas (Seção~\ref{sec:portas}) operam elemento a elemento sobre vetores do mesmo tamanho, mas não propagam \textit{carry} entre posições de \textit{bit}. Para montar um somador de N \textit{bits} com propagação de \textit{carry} (Seção~\ref{sec:somador-portas}), é preciso operar em cada \textit{bit} individualmente. Duas classes auxiliares resolvem esse problema:
 
 \begin{itemize}
     \item \texttt{BitSlice(source, index)} projeta um único \textit{bit} de um sinal maior como um sinal próprio de 1 \textit{bit}, atualizando-se automaticamente quando \texttt{source} muda;
     \item \texttt{Bus(bits)} faz o caminho inverso, combinando uma lista de sinais de 1 \textit{bit} (do mais ao menos significativo) em um único sinal de N \textit{bits}.
 \end{itemize}
 
-Em termos de fios, \texttt{BitSlice} corresponde a retirar um único fio de um barramento, e \texttt{Bus} a agrupar vários fios independentes em um novo barramento, como ilustra a Figura~\ref{fig:bitslice-bus}.
+Em termos práticos, \texttt{BitSlice} faz a separação de \textit{bits} e \texttt{Bus} faz a concatenação de \textit{bits}. Em termos de fios, \texttt{BitSlice} corresponde a retirar um único fio de um barramento, e \texttt{Bus} a agrupar vários fios independentes em um novo barramento, como ilustra a Figura~\ref{fig:bitslice-bus}.
 
 \begin{figure}[H]
 \centering
@@ -292,7 +292,7 @@ As demais portas (\texttt{Not}, \texttt{And}, \texttt{Or}) diferem apenas na ope
 \section{Somador com Portas Lógicas}
 \label{sec:somador-portas}
 
-Esta é a forma recomendada de montar um somador no simulador: inteiramente a partir das portas lógicas básicas, sem nenhum atalho em Python. Um somador completo de 1 \textit{bit} é montado com dois meios-somadores mais uma porta OR para combinar os dois possíveis \textit{carries}, como mostra o Algoritmo~\ref{alg:fulladder}.
+Esta é a forma recomendada de montar um somador na biblioteca: inteiramente a partir das portas lógicas básicas, sem nenhum atalho em Python. Um somador completo de 1 \textit{bit} é montado com dois meios-somadores mais uma porta OR para combinar os dois possíveis \textit{carries}, como mostra o Algoritmo~\ref{alg:fulladder}.
 
 \begin{algoritmo}[H]
 \caption{FullAdder (components/full\_adder.py).}
@@ -364,12 +364,18 @@ A Figura~\ref{fig:full-adder} mostra o mesmo circuito representado com os símbo
 \end{center}
 \end{figure}
 
-\texttt{FullAdder} expõe \texttt{.sum} e \texttt{.carry\_out} como saídas de portas lógicas comuns (Linhas 12 e 13 do Algoritmo~\ref{alg:fulladder}), prontas para servir de entrada a outro componente. O \texttt{RippleCarryAdder}, apresentado no Algoritmo~\ref{alg:rca}, encadeia N instâncias de \texttt{FullAdder}, uma por \textit{bit}, do menos significativo ao mais significativo, usando \texttt{BitSlice} para extrair cada \textit{bit} dos barramentos de entrada e um \texttt{Bus} para recompor os N \textit{bits} de soma em um único sinal.
+\texttt{FullAdder} expõe \texttt{.sum} e \texttt{.carry\_out} como saídas de portas lógicas comuns (Linhas 12 e 13 do Algoritmo~\ref{alg:fulladder}), prontas para servir de entrada a outro componente. O \texttt{RippleCarryAdder}, apresentado no Algoritmo~\ref{alg:rca}, encadeia N instâncias de \texttt{FullAdder} (importada na Linha 4 e instanciada na Linha 17), uma por \textit{bit}, do menos significativo ao mais significativo, usando \texttt{BitSlice} para extrair cada \textit{bit} dos vetores de entrada e um \texttt{Bus} para recompor os N \textit{bits} de soma em um único sinal.
 
 \begin{algoritmo}[H]
 \caption{RippleCarryAdder (components/ripple\_carry\_adder.py).}
 \label{alg:rca}
 \begin{minted}{python}
+from signals.bit_array import BitArray
+from signals.bit_slice import BitSlice
+from signals.bus import Bus
+from components.full_adder import FullAdder
+
+
 class RippleCarryAdder:
     def __init__(self, a, b, carry_in=None):
         width = len(a.output)
@@ -393,7 +399,7 @@ class RippleCarryAdder:
 \end{center}
 \end{algoritmo}
 
-A Figura~\ref{fig:rca} mostra a estrutura resultante para N = 3, anotada com as linhas do código: o laço das Linhas 8 a 14 do Algoritmo~\ref{alg:rca} percorre os \textit{bits} do menos significativo (índice 2, à direita) ao mais significativo (índice 0, à esquerda), e a variável \texttt{carry} (Linha 14) conecta o \textit{carry-out} de cada \texttt{FullAdder} ao \textit{carry-in} do seguinte. A lista \texttt{full\_adders} (Linhas 7 e 12) não participa da soma: ela apenas guarda os estágios criados, para que possam ser inspecionados depois da construção (Seção~\ref{sec:observacao}).
+A Figura~\ref{fig:rca} mostra a estrutura resultante para N = 3, anotada com as linhas do código: o laço das Linhas 14 a 20 do Algoritmo~\ref{alg:rca} percorre os \textit{bits} do menos significativo (índice 2, à direita) ao mais significativo (índice 0, à esquerda), e a variável \texttt{carry} (Linha 20) conecta o \textit{carry-out} de cada \texttt{FullAdder} ao \textit{carry-in} do seguinte. A lista \texttt{full\_adders} (Linhas 13 e 18) não participa da soma: ela apenas guarda os estágios criados, para que possam ser inspecionados depois da construção (Seção~\ref{sec:observacao}).
 
 \begin{figure}[H]
 \centering
@@ -404,17 +410,17 @@ A Figura~\ref{fig:rca} mostra a estrutura resultante para N = 3, anotada com as 
     >={Latex[length=2.5mm]}
 ]
     \foreach \i/\x in {0/0, 1/4, 2/8} {
-        \node[fa] (fa\i) at (\x,0) {\texttt{FullAdder}\\\scriptsize L11, $i = \i$};
+        \node[fa] (fa\i) at (\x,0) {\texttt{FullAdder}\\\scriptsize L17, $i = \i$};
         \draw[<-] ($(fa\i.north)+(-0.5,0)$) -- ++(0,1) node[above]{\scriptsize \texttt{a[\i]}};
         \draw[<-] ($(fa\i.north)+(0.5,0)$) -- ++(0,1) node[above]{\scriptsize \texttt{b[\i]}};
         \draw[->] (fa\i.south) -- ++(0,-0.4);
     }
-    \node[font=\scriptsize] at (4,2.6) {L9--10: \texttt{BitSlice} extrai \texttt{a[i]} e \texttt{b[i]}};
-    \node[draw, minimum width=10.4cm, minimum height=0.6cm, font=\scriptsize] (bus) at (4,-1.4) {L13: \texttt{sum\_bits[i]} \quad L16: \texttt{Bus(sum\_bits)} $\rightarrow$ \texttt{self.sum}};
-    \draw[<-] (fa2.east) -- ++(0.8,0) node[right, align=left]{\scriptsize \texttt{carry\_in}\\\scriptsize $= 0$ (L4)};
-    \draw[->] (fa2.west) -- node[above]{\scriptsize L14} (fa1.east);
-    \draw[->] (fa1.west) -- node[above]{\scriptsize L14} (fa0.east);
-    \draw[->] (fa0.west) -- ++(-0.8,0) node[left, align=right]{\scriptsize \texttt{carry\_out}\\\scriptsize (L17)};
+    \node[font=\scriptsize] at (4,2.6) {L15--16: \texttt{BitSlice} extrai \texttt{a[i]} e \texttt{b[i]}};
+    \node[draw, minimum width=10.4cm, minimum height=0.6cm, font=\scriptsize] (bus) at (4,-1.4) {L19: \texttt{sum\_bits[i]} \quad L22: \texttt{Bus(sum\_bits)} $\rightarrow$ \texttt{self.sum}};
+    \draw[<-] (fa2.east) -- ++(0.8,0) node[right, align=left]{\scriptsize \texttt{carry\_in}\\\scriptsize $= 0$ (L10)};
+    \draw[->] (fa2.west) -- node[above]{\scriptsize L20} (fa1.east);
+    \draw[->] (fa1.west) -- node[above]{\scriptsize L20} (fa0.east);
+    \draw[->] (fa0.west) -- ++(-0.8,0) node[left, align=right]{\scriptsize \texttt{carry\_out}\\\scriptsize (L23)};
 \end{tikzpicture}
 \begin{center}
 \footnotesize Fonte: elaborada pelo autor (2026).
@@ -503,7 +509,7 @@ def pad_binary_array(binary_array, length):
 \end{center}
 \end{algoritmo}
 
-Como o nome indica, trata-se de uma \textbf{descrição comportamental} do somador, no mesmo sentido usado nas HDLs (Seção~\ref{sec:hdls}): o componente descreve o que o somador faz, e não de quais portas ele é feito, como ocorre na descrição estrutural do \texttt{RippleCarryAdder}. Não se trata, portanto, de uma tentativa imperfeita de somador digital, e sim de uma abstração deliberada: um recurso do simulador que demonstra a possibilidade de \textbf{misturar um trecho de Python ``puro'' com o restante do circuito reativo}. Isso é útil quando o objetivo de um teste ou demonstração é outra parte do circuito, por exemplo, o comportamento do registrador e da realimentação de um contador, e não a aritmética em si. Nesses casos, o \texttt{BehavioralAdder} permite ao estudante montar rapidamente um circuito funcional sem precisar implementar previamente um somador com portas lógicas, substituindo-o pelo \texttt{RippleCarryAdder} (Seção~\ref{sec:somador-portas}) somente quando o próprio somador for o objeto de estudo.
+Como o nome indica, trata-se de uma \textbf{descrição comportamental} do somador, no mesmo sentido usado nas HDLs (Seção~\ref{sec:hdls}): o componente descreve o que o somador faz, e não de quais portas ele é feito, como ocorre na descrição estrutural do \texttt{RippleCarryAdder}. Não se trata, portanto, de uma tentativa imperfeita de somador digital, e sim de uma abstração deliberada: um recurso da biblioteca que demonstra a possibilidade de \textbf{misturar um trecho de Python ``puro'' com o restante do circuito reativo}. Isso é útil quando o objetivo de um teste ou demonstração é outra parte do circuito, por exemplo, o comportamento do registrador e da realimentação de um contador, e não a aritmética em si. Nesses casos, o \texttt{BehavioralAdder} permite ao estudante montar rapidamente um circuito funcional sem precisar implementar previamente um somador com portas lógicas, substituindo-o pelo \texttt{RippleCarryAdder} (Seção~\ref{sec:somador-portas}) somente quando o próprio somador for o objeto de estudo.
 
 A Figura~\ref{fig:behavioral-adder} representa o \texttt{BehavioralAdder} como um bloco: externamente, ele tem as mesmas entradas e a mesma saída de um somador de portas lógicas; internamente, em vez de portas interligadas (como na Figura~\ref{fig:rca}), há apenas uma sequência de operações em Python, cada uma anotada com as linhas dos Algoritmos~\ref{alg:behavioraladder} e~\ref{alg:binconv} que a implementam.
 
@@ -546,7 +552,7 @@ O truncamento das Linhas 22 e 23 não existia na primeira versão da função, q
 \section{Componente Sequencial: \texttt{BehavioralRegister}}
 \label{sec:register}
 
-O \texttt{BehavioralRegister} é o componente do simulador com comportamento sensível a borda de \textit{clock} mais simples de usar, e é o que dá início aos circuitos sequenciais: qualquer circuito com estado (contador, \textit{flip-flop}) depende de um registrador para ``lembrar'' um valor entre pulsos de \textit{clock}. É importante ser explícito sobre sua natureza, que o próprio nome indica, assim como no \texttt{BehavioralAdder}: o \texttt{BehavioralRegister} é uma \textbf{descrição comportamental em lógica Python}, não um circuito montado a partir de portas lógicas; sua contraparte estrutural é o \texttt{DFlipFlopRegister} (Seção~\ref{sec:dflipflop-register}). Ele não modela o funcionamento interno de um \textit{flip-flop} real (não há \textit{latches}, não há a estrutura mestre-escravo discutida na Seção~\ref{sec:latches}); ele apenas verifica, em Python, se o \textit{clock} transicionou de falso para verdadeiro e, em caso afirmativo, lê diretamente o valor atual de sua entrada. Ele recebe um sinal \texttt{clock}, um componente \texttt{data\_in} (o dado a ser capturado) e, opcionalmente, um componente \texttt{feedback\_target} a ser notificado quando o registrador atualizar seu valor, como mostra o Algoritmo~\ref{alg:register}.
+O \texttt{BehavioralRegister} é o componente da biblioteca com comportamento sensível a borda de \textit{clock} mais simples de usar, e é o que dá início aos circuitos sequenciais: qualquer circuito com estado (contador, \textit{flip-flop}) depende de um registrador para ``lembrar'' um valor entre pulsos de \textit{clock}. É importante ser explícito sobre sua natureza, que o próprio nome indica, assim como no \texttt{BehavioralAdder}: o \texttt{BehavioralRegister} é uma \textbf{descrição comportamental em lógica Python}, não um circuito montado a partir de portas lógicas; sua contraparte estrutural é o \texttt{DFlipFlopRegister} (Seção~\ref{sec:dflipflop-register}). Ele não modela o funcionamento interno de um \textit{flip-flop} real (não há \textit{latches}, não há a estrutura mestre-escravo discutida na Seção~\ref{sec:latches}); ele apenas verifica, em Python, se o \textit{clock} transicionou de falso para verdadeiro e, em caso afirmativo, lê diretamente o valor atual de sua entrada. Ele recebe um sinal \texttt{clock}, um componente \texttt{data\_in} (o dado a ser capturado) e, opcionalmente, um componente \texttt{feedback\_target} a ser notificado quando o registrador atualizar seu valor, como mostra o Algoritmo~\ref{alg:register}.
 
 \begin{algoritmo}[H]
 \caption{Classe BehavioralRegister (components/behavioral\_register.py).}
@@ -673,7 +679,7 @@ A Figura~\ref{fig:srlatch} mostra o mesmo circuito com o símbolo das duas porta
 \end{center}
 \end{figure}
 
-Esse laço de realimentação só funciona porque as portas lógicas do simulador (Seção~\ref{sec:portas}) foram ajustadas para notificar seus \textit{listeners} apenas quando o valor calculado realmente muda; sem essa condição, a notificação de uma mudança em $Q$ dispararia uma nova notificação em $\overline{Q}$, que dispararia outra em $Q$, indefinidamente. A Seção~\ref{sec:contador-portas-real} discute o que acontece quando essa condição de parada, sozinha, não é suficiente.
+Esse laço de realimentação só funciona porque as portas lógicas da biblioteca (Seção~\ref{sec:portas}) foram ajustadas para notificar seus \textit{listeners} apenas quando o valor calculado realmente muda; sem essa condição, a notificação de uma mudança em $Q$ dispararia uma nova notificação em $\overline{Q}$, que dispararia outra em $Q$, indefinidamente. A Seção~\ref{sec:contador-portas-real} discute o que acontece quando essa condição de parada, sozinha, não é suficiente.
 
 \subsection{\textit{Latch} D e \textit{Flip-Flop} D Mestre-Escravo}
 
@@ -980,12 +986,12 @@ Esses circuitos, junto com o comportamento dos três contadores em oito ou nove 
 
 \section{Tecnologias Utilizadas}
 
-O simulador foi implementado em Python 3, utilizando exclusivamente recursos da biblioteca padrão da linguagem, sem nenhuma dependência externa. Essa escolha reforça o objetivo do trabalho: o estudante pode executar e modificar o simulador com qualquer instalação padrão de Python, sem a necessidade de instalar ou configurar ferramentas adicionais. Cada módulo e cada classe da biblioteca possui uma \textit{docstring} descrevendo seu papel, de modo que a documentação de uso básico esteja disponível diretamente no código (por exemplo, via \texttt{help(BitArray)}), complementando a descrição arquitetural apresentada neste capítulo. Os testes automatizados descritos na Seção~\ref{sec:testes} também usam apenas o módulo \texttt{unittest} da biblioteca padrão. O repositório do projeto \cite{esteche2026} traz ainda um arquivo \texttt{README} com o passo a passo para criar um ambiente virtual, executar os testes e os exemplos e compilar este texto.
+A biblioteca foi implementada em Python 3, utilizando exclusivamente recursos da biblioteca padrão da linguagem, sem nenhuma dependência externa. Essa escolha reforça o objetivo do trabalho: o estudante pode executar e modificar a biblioteca com qualquer instalação padrão de Python, sem a necessidade de instalar ou configurar ferramentas adicionais. Cada módulo e cada classe da biblioteca possui uma \textit{docstring} descrevendo seu papel, de modo que a documentação de uso básico esteja disponível diretamente no código (por exemplo, via \texttt{help(BitArray)}), complementando a descrição arquitetural apresentada neste capítulo. Os testes automatizados descritos na Seção~\ref{sec:testes} também usam apenas o módulo \texttt{unittest} da biblioteca padrão. O repositório do projeto \cite{esteche2026} traz ainda um arquivo \texttt{README} com o passo a passo para criar um ambiente virtual, executar os testes e os exemplos e compilar este texto.
 
 \section{A \textit{Engine} de Propagação}
 \label{sec:motor-interno}
 
-Reunindo o que as seções anteriores apresentaram separadamente, a \textit{engine} deste simulador não é um módulo à parte: é o próprio contrato descrito na Seção~\ref{sec:visao-arquitetura} (\texttt{output}, \texttt{add\_listener}, \texttt{trigger\_change}), repetido em cada classe. Não existe um laço central de simulação, um agendador, nem uma noção de tempo ou de ``ciclo de \textit{clock} global'': a propagação inteira acontece dentro da pilha de chamadas do próprio Python, disparada pela primeira atribuição feita pelo código cliente (tipicamente, alternar um \texttt{BitArray} de \textit{clock}).
+Reunindo o que as seções anteriores apresentaram separadamente, a \textit{engine} desta biblioteca não é um módulo à parte: é o próprio contrato descrito na Seção~\ref{sec:visao-arquitetura} (\texttt{output}, \texttt{add\_listener}, \texttt{trigger\_change}), repetido em cada classe. Não existe um laço central de simulação, um agendador, nem uma noção de tempo ou de ``ciclo de \textit{clock} global'': a propagação inteira acontece dentro da pilha de chamadas do próprio Python, disparada pela primeira atribuição feita pelo código cliente (tipicamente, alternar um \texttt{BitArray} de \textit{clock}).
 
 A Figura~\ref{fig:diagrama-sequencia} traduz essa ideia para o caso concreto do \textit{flip-flop} \textit{toggle} (Seção~\ref{sec:composicao}), reproduzindo, como diagrama de sequência UML, o mesmo log real de propagação apresentado na Seção~\ref{sec:log-propagacao}: uma única atribuição externa (\texttt{clock.output = True}) desencadeia uma cadeia de três chamadas de \texttt{trigger\_change} em sequência, cada uma completada antes que a próxima comece, até o circuito se estabilizar.
 

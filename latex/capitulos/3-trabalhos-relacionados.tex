@@ -1,7 +1,7 @@
 \chapter{Trabalhos Relacionados}
 \label{cap:trabalhos}
 
-Este capítulo situa o simulador proposto em relação a iniciativas existentes que buscam, de formas distintas, reduzir a barreira de entrada no aprendizado de circuitos digitais. A Seção~\ref{sec:sim-graficos} discute simuladores gráficos e híbridos de circuitos digitais; a Seção~\ref{sec:hdls-python} discute bibliotecas e HDLs embutidas em Python; a Seção~\ref{sec:pedagogia-hdl} discute iniciativas pedagógicas voltadas especificamente para HDLs tradicionais como Verilog; e a Seção~\ref{sec:sintese-comparativa} sintetiza essas iniciativas em uma comparação e identifica a lacuna que este trabalho busca preencher.
+Este capítulo situa a biblioteca proposta em relação a iniciativas existentes que buscam, de formas distintas, reduzir a barreira de entrada no aprendizado de circuitos digitais. A Seção~\ref{sec:sim-graficos} discute simuladores gráficos e híbridos de circuitos digitais; a Seção~\ref{sec:hdls-python} discute bibliotecas e HDLs embutidas em Python; a Seção~\ref{sec:pedagogia-hdl} discute iniciativas pedagógicas voltadas especificamente para HDLs tradicionais como Verilog; e a Seção~\ref{sec:sintese-comparativa} sintetiza essas iniciativas em uma comparação e identifica a lacuna que este trabalho busca preencher.
 
 \section{Simuladores Gráficos e Híbridos de Circuitos Digitais}
 \label{sec:sim-graficos}
@@ -37,7 +37,7 @@ Um terceiro grupo de trabalhos não propõe alternativas às HDLs tradicionais, 
 \section{Síntese Comparativa e Lacuna Identificada}
 \label{sec:sintese-comparativa}
 
-A Tabela~\ref{tab:trabalhos-relacionados} compara as ferramentas discutidas neste capítulo e o simulador proposto segundo oito critérios. Alguns favorecem este trabalho e outros favorecem as demais ferramentas; a intenção é situar o simulador de forma justa, e não apenas destacar suas vantagens. Os critérios são:
+A Tabela~\ref{tab:trabalhos-relacionados} compara as ferramentas discutidas neste capítulo e a biblioteca proposta segundo oito critérios. Alguns favorecem este trabalho e outros favorecem as demais ferramentas; a intenção é situar a biblioteca de forma justa, e não apenas destacar suas vantagens. Os critérios são:
 
 \begin{itemize}
     \item \textbf{Interface}: se o circuito é montado por interface gráfica (G), por código (C) ou por código HDL visualizado graficamente (H);
@@ -54,7 +54,7 @@ A Tabela~\ref{tab:trabalhos-relacionados} compara as ferramentas discutidas nest
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Comparação entre trabalhos relacionados e o simulador proposto.}
+\caption{Comparação entre trabalhos relacionados e a biblioteca proposta.}
 \label{tab:trabalhos-relacionados}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.8cm}*{8}{>{\centering\arraybackslash}p{1.1cm}}@{}}
 \hline
@@ -92,7 +92,7 @@ A comparação mostra, em primeiro lugar, que este trabalho não atende a três 
     \item a ausência de \textbf{interface gráfica} é deliberada: o objetivo é que o estudante descreva o circuito em texto, aproximando-se da forma de trabalho das HDLs que encontrará em seguida, papel que as ferramentas gráficas, já bem estabelecidas, não cumprem;
     \item o \textbf{diagrama de tempo} é substituído, no escopo atual, pela impressão do estado a cada ciclo e pelos recursos de observação da Seção~\ref{sec:observacao}; sua implementação é possível sobre o mesmo mecanismo de \textit{listeners} e é apontada como trabalho futuro;
     \item a ausência de \textbf{atraso de propagação} é uma simplificação: os conteúdos introdutórios visados (portas lógicas, somadores, registradores e contadores) dependem do comportamento lógico dos circuitos, e não de sua temporização; essa limitação é discutida na Seção~\ref{sec:limitacoes};
-    \item a \textbf{geração de HDL e síntese em FPGA} estão fora do escopo por definição: o simulador não pretende ser uma HDL, mas preparar o estudante para aprendê-la. Para esse fim, MyHDL e PyRTL, bem como as próprias HDLs, são as ferramentas adequadas.
+    \item a \textbf{geração de HDL e síntese em FPGA} estão fora do escopo por definição: a biblioteca não pretende ser uma HDL, mas preparar o estudante para aprendê-la. Para esse fim, MyHDL e PyRTL, bem como as próprias HDLs, são as ferramentas adequadas.
 \end{itemize}
 
-Por outro lado, a comparação evidencia a lacuna que motiva este trabalho: nenhuma das ferramentas revisadas combina simultaneamente (i) uma linguagem já familiar ao estudante de Ciência da Computação, (ii) uso sem instalação além de um ambiente Python padrão e (iii) um mecanismo de propagação implementado pelos próprios componentes, em código que o estudante lê e pode modificar. As ferramentas gráficas e híbridas oferecem recursos mais completos de visualização e temporização, mas escondem a lógica de simulação atrás de uma interface; MyHDL e PyRTL atendem a (i), são as mais completas do ponto de vista de projeto de \textit{hardware} e atendem parcialmente a (iii), mas conduzem a propagação por um núcleo ou laço de simulação separado dos componentes; o BinPy é o que mais se aproxima, atendendo a (i) e, nas portas lógicas, a (iii), mas exige a instalação de um pacote, depende de chamadas explícitas nos elementos sequenciais e não é mantido desde 2016; e as iniciativas pedagógicas para HDLs tradicionais (Abstract Verilog, verilogTown) atuam sobre a própria HDL, sem oferecer uma etapa preparatória em uma linguagem já conhecida. É essa combinação específica, detalhada na Seção~\ref{sec:reativo} e implementada no Capítulo~\ref{cap:proposta}, que diferencia o simulador proposto neste trabalho.
+Por outro lado, a comparação evidencia a lacuna que motiva este trabalho: nenhuma das ferramentas revisadas combina simultaneamente (i) uma linguagem já familiar ao estudante de Ciência da Computação, (ii) uso sem instalação além de um ambiente Python padrão e (iii) um mecanismo de propagação implementado pelos próprios componentes, em código que o estudante lê e pode modificar. As ferramentas gráficas e híbridas oferecem recursos mais completos de visualização e temporização, mas escondem a lógica de simulação atrás de uma interface; MyHDL e PyRTL atendem a (i), são as mais completas do ponto de vista de projeto de \textit{hardware} e atendem parcialmente a (iii), mas conduzem a propagação por um núcleo ou laço de simulação separado dos componentes; o BinPy é o que mais se aproxima, atendendo a (i) e, nas portas lógicas, a (iii), mas exige a instalação de um pacote, depende de chamadas explícitas nos elementos sequenciais e não é mantido desde 2016; e as iniciativas pedagógicas para HDLs tradicionais (Abstract Verilog, verilogTown) atuam sobre a própria HDL, sem oferecer uma etapa preparatória em uma linguagem já conhecida. É essa combinação específica, detalhada na Seção~\ref{sec:reativo} e implementada no Capítulo~\ref{cap:proposta}, que diferencia a biblioteca proposta neste trabalho.

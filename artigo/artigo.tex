@@ -1,0 +1,308 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,url}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{pifont}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[american]{circuitikz}
+\usepackage{float}
+
+\newcommand{\ok}{\ding{51}}
+\newcommand{\nao}{\ding{55}}
+
+\definecolor{cinzacod}{gray}{0.45}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{cinzacod},
+  numbers=left, numberstyle=\tiny\color{cinzacod}, numbersep=6pt,
+  frame=single, framesep=3pt, xleftmargin=1.2em,
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  upquote=true, captionpos=t,
+  literate={ç}{{\c{c}}}1 {ã}{{\~a}}1 {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {â}{{\^a}}1 {ê}{{\^e}}1 {õ}{{\~o}}1
+}
+\renewcommand{\lstlistingname}{Código}
+
+\sloppy
+\raggedbottom
+
+\title{Uma Biblioteca de Simulação de Circuitos Digitais\\em Python com Propagação Reativa}
+
+\author{Cainã Rinaldi Esteche\inst{1}, Cristina Meinhardt\inst{1}, Ismael Seidel\inst{1}}
+
+\address{Departamento de Informática e Estatística -- Universidade Federal de Santa Catarina (UFSC)\\
+  Florianópolis -- SC -- Brasil
+  \email{[e-mail do aluno], cristina.meinhardt@ufsc.br, [e-mail do coorientador]}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Computer Science students often face an abrupt transition from Python to VHDL, with its formal syntax, concurrent model, heavyweight tools and long compilation times. This work presents a dependency-free Python library for modeling digital circuits in which each component implements the Observer pattern and notifies the components connected to it when its output changes; there is no separate simulation engine, and the circuit's behavior emerges from the model itself. Structural components built only from logic gates, including a register made of latches, coexist with behavioral counterparts in plain Python. Example circuits reproduced the expected behavior and are covered by automated tests, and observation features such as transient states and assertion probes can be written by the student in a few lines.
+\end{abstract}
+
+\begin{resumo}
+Estudantes de Ciência da Computação costumam enfrentar uma transição abrupta do Python para o VHDL, com sua sintaxe formal, seu modelo concorrente, ferramentas pesadas e compilações demoradas. Este trabalho apresenta uma biblioteca em Python, sem dependências externas, para modelagem de circuitos digitais, na qual cada componente implementa o padrão \textit{Observer} e notifica os componentes ligados a ele quando sua saída muda; não há um motor de simulação separado, e o comportamento do circuito é produto da própria modelagem. Componentes estruturais montados só com portas lógicas, incluindo um registrador feito de \textit{latches}, convivem com contrapartes comportamentais em Python comum. Os circuitos de exemplo reproduziram o comportamento esperado e são verificados por testes automatizados, e recursos de observação como estados transitórios e sondas com asserções podem ser escritos pelo estudante em poucas linhas.
+\end{resumo}
+
+\section{Introdução}
+
+No curso de Ciência da Computação da UFSC, o estudante aprende a programar em Python na disciplina de Programação Orientada a Objetos e, poucos semestres depois, encontra na disciplina de Circuitos e Técnicas Digitais uma linguagem de descrição de \textit{hardware} (HDL), tipicamente VHDL. A mudança é abrupta em três frentes ao mesmo tempo. A linguagem exige a declaração explícita de entidades, arquiteturas, sinais tipados e processos, e adota um modelo de execução concorrente pouco intuitivo para quem só programou de forma sequencial. As ferramentas usuais, como Quartus e Vivado, são ambientes pesados, voltados à síntese em FPGAs reais. E o ciclo de ``salvar e rodar'', quase instantâneo em Python, dá lugar a compilações e simulações que podem levar de segundos a minutos mesmo para exemplos simples. A dificuldade não é exclusiva do VHDL: Verilog e SystemVerilog compartilham a mesma natureza concorrente e o mesmo ecossistema de ferramentas.
+
+A dificuldade de ensinar circuitos digitais a estudantes de Computação é reconhecida na literatura. \cite{santini2023} identificaram treze jogos educacionais voltados ao ensino de Circuitos Digitais publicados em dez anos, partindo da constatação de que a disciplina ``muitas vezes é considerada tediosa pelos alunos''; \cite{dondici2025} afirmam que o ensino de Circuitos Lógicos ``enfrenta desafios pela complexidade dos conceitos''; e \cite{hackersitte2004} já propunham, há mais de duas décadas, um ambiente interativo para o ensino de lógica digital motivado pela falta de \textit{software} de apoio. Em um contexto mais amplo, \cite{fukao2023} estimaram taxas de evasão acumuladas de 47,6\% em Ciência da Computação e de 54,5\% em Informática na Universidade Estadual de Maringá; esse estudo não isola as disciplinas de circuitos digitais, e seus números são citados aqui apenas como indicativo do contexto de dificuldade nos cursos de Computação.
+
+Este trabalho parte da hipótese de que uma biblioteca para modelagem de circuitos digitais escrita em Python, linguagem que o estudante já conhece, pode servir como etapa preparatória antes do contato com as HDLs: os conceitos de portas lógicas, componentes sequenciais e encadeamento lógico das mudanças de valor seriam estudados em um ambiente leve, de execução imediata e com sintaxe familiar. O objetivo é desenvolver essa biblioteca com base em propagação reativa de sinais, de modo que o comportamento do circuito seja produto da própria modelagem, sem um motor de simulação separado. Como contribuições, o trabalho apresenta (i) uma biblioteca Python sem dependências externas, cujos componentes implementam o padrão \textit{Observer}; (ii) componentes estruturais e comportamentais com a mesma interface, permitindo trocar um pelo outro no mesmo circuito; (iii) a validação de circuitos combinacionais e sequenciais, verificada por testes automatizados; e (iv) um conjunto de recursos de observação que o estudante escreve em poucas linhas sobre o mesmo mecanismo que faz o circuito funcionar. O código-fonte está disponível em repositório público \cite{esteche2026}.
+
+O restante do artigo está organizado da seguinte forma: a Seção~\ref{sec:fundamentacao} resume os conceitos de base; a Seção~\ref{sec:trabalhos} discute trabalhos relacionados; a Seção~\ref{sec:proposta} descreve a biblioteca; a Seção~\ref{sec:resultados} apresenta os resultados; e a Seção~\ref{sec:conclusao} conclui o trabalho.
+
+\section{Fundamentação}
+\label{sec:fundamentacao}
+
+\subsection{Descrição estrutural e comportamental}
+
+As HDLs distinguem dois estilos de descrição de um mesmo componente \cite{ashenden2008}. Na \textbf{descrição estrutural}, o componente é definido pelas partes que o compõem e pelas ligações entre elas, como um somador de $n$ \textit{bits} formado por $n$ somadores completos encadeados. Na \textbf{descrição comportamental}, o componente é definido pelo que faz, como ``a saída é a soma das entradas'', sem dizer como isso é implementado em portas. Os dois estilos costumam conviver no mesmo projeto, e a biblioteca deste trabalho adota a mesma distinção: componentes com prefixo \texttt{Behavioral} são comportamentais, e os demais são montados apenas com portas lógicas.
+
+Ao longo do texto, um conjunto ordenado e posicional de \textit{bits} é chamado de \textbf{vetor de \textit{bits}}, como o tipo \texttt{std\_logic\_vector} do VHDL, e o termo \textbf{barramento} é reservado ao recurso físico, isto é, ao conjunto de fios que transporta um vetor entre componentes.
+
+\subsection{Programação reativa e o padrão \textit{Observer}}
+
+Em um circuito físico, uma mudança em um ponto se propaga por todas as conexões dependentes, e cada porta introduz um pequeno atraso entre a mudança na entrada e a atualização da saída. A biblioteca proposta abstrai esse atraso: ela modela apenas o encadeamento lógico das mudanças, e não o tempo que levam para acontecer.
+
+Esse encadeamento é naturalmente expresso pela programação reativa, em que valores dependentes são atualizados automaticamente quando os valores de que dependem mudam \cite{bainomugisha2013}. Em vez de reavaliar o circuito inteiro a cada passo, mesmo que nada tenha mudado, só são recalculados os elementos afetados por uma mudança. Em uma linguagem orientada a objetos, o padrão de projeto \textit{Observer} \cite{gamma1994} oferece um mecanismo direto para isso: um objeto observado mantém uma lista de observadores e os avisa quando seu estado muda. Aplicado à modelagem de circuitos, cada componente é ao mesmo tempo observador de suas entradas e observado por quem está ligado à sua saída.
+
+\section{Trabalhos Relacionados}
+\label{sec:trabalhos}
+
+Uma primeira família de ferramentas é gráfica. O Logisim \cite{burch2002} e o CircuitVerse \cite{circuitverse} permitem montar circuitos arrastando componentes, e o segundo roda no navegador e oferece diagramas de tempo; \cite{savolainen2020} comparou os dois em um contexto educacional. O DigitalJS \cite{materzok2019} e o FPGA Emulator Web \cite{fpgaemuweb}, este desenvolvido na UFSC, são híbridos: o estudante escreve Verilog ou VHDL, e a ferramenta mostra o circuito correspondente no navegador. O Proteus \cite{labcenter2026} é uma ferramenta profissional e proprietária de simulação de modo misto. Em comum, essas ferramentas são ambientes fechados: o estudante interage pela interface, mas não acessa nem estende a lógica de simulação.
+
+Uma segunda família modela \textit{hardware} em Python. O BinPy \cite{binpy} oferece portas, \textit{flip-flops} e registradores como objetos; suas portas são ligadas por objetos \texttt{Connector} que disparam o recálculo das portas conectadas, mas, nos elementos sequenciais, é preciso chamar explicitamente o método \texttt{trigger()}, e o projeto não é mantido desde 2016. O MyHDL \cite{decaluwe2004} descreve \textit{hardware} com construtos de Python e converte um subconjunto para Verilog e VHDL \cite{myhdl06}, e o PyRTL \cite{clow2017} propõe um fluxo de projeto em nível de transferência entre registradores. Ambos são completos do ponto de vista de projeto, mas conduzem a propagação por um núcleo ou laço de simulação separado dos componentes. O simuGATE \cite{simugate2020}, da UFSC, é um simulador de portas lógicas em Python com interface gráfica.
+
+Uma terceira família facilita o aprendizado das próprias HDLs, como o Abstract Verilog \cite{ebeling2007}, com sintaxe restrita, e o jogo verilogTown \cite{jamieson2017}. Essas iniciativas atuam quando o estudante já está diante da HDL, e não como uma etapa anterior a ela.
+
+A Tabela~\ref{tab:relacionados} resume a comparação. O critério ``Propagação nos componentes'' indica se a propagação é feita pelos próprios objetos que o estudante cria e lê, e não por uma interface, por chamadas manuais ou por um núcleo de simulação. A biblioteca proposta não oferece diagrama de tempo, atraso de propagação nem geração de HDL, ausências coerentes com seu propósito de etapa preparatória; em troca, é a única a reunir linguagem já conhecida, uso sem instalação além do Python e propagação feita pelos próprios componentes.
+
+\begin{table}[ht]
+\centering
+\caption{Comparação entre trabalhos relacionados e a biblioteca proposta.}
+\label{tab:relacionados}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+\textbf{Ferramenta} & \textbf{Interface} & \textbf{\shortstack{Sem\\instalação}} & \textbf{\shortstack{Diagrama\\de tempo}} & \textbf{Atraso} & \textbf{\shortstack{HDL/\\FPGA}} & \textbf{\shortstack{Propagação nos\\componentes}} & \textbf{\shortstack{Código\\aberto}} \\
+\midrule
+Logisim & G & \nao & \nao & \ok & \nao & \nao & \ok \\
+CircuitVerse & G & \ok & \ok & \ok & \ok & \nao & \ok \\
+DigitalJS & H & \ok & \ok & ? & \ok & \nao & \ok \\
+FPGA Emulator Web & H & \ok & ? & ? & \ok & \nao & \ok \\
+Proteus & G & \nao & \ok & \ok & \nao & \nao & \nao \\
+BinPy & C & P & P & \nao & \nao & P & \ok \\
+MyHDL & C & P & \ok & \ok & \ok & P & \ok \\
+PyRTL & C & P & \ok & \nao & \ok & P & \ok \\
+simuGATE & G & \nao & \nao & \nao & \nao & \nao & P \\
+\midrule
+\textbf{Este trabalho} & C & \ok & \nao & \nao & \nao & \ok & \ok \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\parbox{0.95\linewidth}{\scriptsize G: interface gráfica; C: código; H: HDL desenhada como circuito. \ok: atende; \nao: não atende; P: parcial; ?: não verificável na documentação. ``Sem instalação'' é parcial quando é preciso instalar um pacote com \texttt{pip}. O código-fonte do simuGATE é público, mas sem licença declarada.}
+\end{table}
+
+\section{A Biblioteca Proposta}
+\label{sec:proposta}
+
+A biblioteca é escrita em Python 3 e usa apenas a biblioteca padrão. O estudante escreve Python comum, instanciando e conectando objetos que representam sinais, portas e componentes, e observa o comportamento do circuito no interpretador ou em um \textit{script}. O código é organizado em quatro pacotes: \texttt{signals} (\texttt{BitArray}, \texttt{BitSlice} e \texttt{Bus}), \texttt{gates} (\texttt{Not}, \texttt{And}, \texttt{Or}, \texttt{Xor} e \texttt{Nor}), \texttt{components} (somadores, \textit{latches}, \textit{flip-flops} e registradores) e \texttt{utils} (conversões binárias).
+
+\subsection{Um contrato comum}
+
+Todo componente implementa três membros: \texttt{output}, o valor atual; \texttt{add\_listener(fn)}, que registra uma função a ser avisada quando o valor mudar; e \texttt{trigger\_change(old, new)}, que recalcula o valor e notifica os \textit{listeners}. O contrato não é imposto por herança: nenhuma classe herda de outra, e qualquer objeto que tenha esses membros pode ser ligado a qualquer componente. Com isso, cada classe pode ser lida isoladamente, sem que o estudante precise percorrer uma hierarquia.
+
+O sinal básico é o \texttt{BitArray}, um vetor de \textit{bits} representado por uma lista de booleanos (Código~\ref{cod:bitarray}). Uma atribuição comum, como \texttt{sinal.output = [True]}, passa pelo \textit{setter} da propriedade e dispara a notificação. O teste da Linha~4 é o \textbf{filtro por igualdade}: só há notificação quando o valor muda, o que garante que laços de realimentação terminem.
+
+\begin{lstlisting}[caption={\texttt{BitArray}: atribuição, filtro por igualdade e notificação.}, label=cod:bitarray]
+@output.setter
+def output(self, value):
+    previous_output = self._output
+    if value == previous_output:
+        return
+    self._output = value
+    for listener in self._listeners:
+        listener(previous_output, value)
+\end{lstlisting}
+
+Duas classes auxiliares operam sobre vetores: \texttt{BitSlice(fonte, i)} faz a separação de \textit{bits}, expondo o \textit{bit} \texttt{i} de um vetor como um sinal próprio de 1 \textit{bit}, e \texttt{Bus([s0, s1, ...])} faz a concatenação, juntando sinais de 1 \textit{bit} em um vetor. Ambas seguem o mesmo contrato e se atualizam sozinhas quando suas fontes mudam.
+
+\subsection{Portas lógicas}
+
+Cada porta se inscreve como \textit{listener} de suas entradas no construtor e, ao ser notificada, recalcula a saída, aplica o mesmo filtro por igualdade e avisa seus próprios \textit{listeners}. O Código~\ref{cod:xor} mostra o método \texttt{trigger\_change} da porta XOR; as demais portas têm a mesma estrutura, e só muda a operação das Linhas~3 e~4. A XOR não é uma operação fundamental da álgebra booleana, pois pode ser decomposta como $A \oplus B = A\overline{B} + \overline{A}B$, mas é oferecida como porta própria por aparecer com frequência em circuitos aritméticos.
+
+\begin{lstlisting}[caption={Método \texttt{trigger\_change} da porta \texttt{Xor}.}, label=cod:xor]
+def trigger_change(self, old, new):
+    previous_output = self._output
+    new_value = [self._a.output[i] ^ self._b.output[i]
+                 for i in range(len(self._a.output))]
+    if new_value == previous_output:
+        return self._output
+    self._output = new_value
+    for listener in self._listeners:
+        listener(previous_output, new_value)
+    return self._output
+\end{lstlisting}
+
+\subsection{Composição: o circuito é o código}
+
+Componentes maiores são montados apenas instanciando portas. No somador completo (Código~\ref{cod:fulladder}), cada linha do construtor cria uma porta, e passar um sinal como argumento equivale a ligar um fio: a porta criada se inscreve como \textit{listener} desse sinal. A Figura~\ref{fig:fulladder} mostra a correspondência entre cada porta do circuito e a linha que a cria. O \texttt{FullAdder} não tem lógica de simulação própria: suas saídas \texttt{sum} e \texttt{carry\_out} são as próprias portas finais.
+
+\begin{lstlisting}[caption={Somador completo (\texttt{FullAdder}); \texttt{Xor}, \texttt{And} e \texttt{Or} são importadas do pacote \texttt{gates}.}, label=cod:fulladder]
+class FullAdder:
+    def __init__(self, a, b, carry_in):
+        xor_ab = Xor(a, b)
+        and_ab = And(a, b)
+        and_xor_carry = And(xor_ab, carry_in)
+
+        self.sum = Xor(xor_ab, carry_in)
+        self.carry_out = Or(and_ab, and_xor_carry)
+\end{lstlisting}
+
+\begin{figure}[ht]
+\centering
+\begin{circuitikz}[scale=0.72, every node/.style={transform shape}]
+  \node[xor port] (x1) at (2.4,0) {};
+  \node[and port] (a1) at (2.4,-3.2) {};
+  \node[xor port, anchor=in 1] (x2) at (5.6,0) {};
+  \node[and port, anchor=in 1] (a2) at (5.6,-1.6) {};
+  \node[or port] (o1) at (10.6,-2.4) {};
+  \draw (-0.4,0 |- x1.in 1) node[left]{\texttt{a}} -- (x1.in 1);
+  \draw (-0.4,0 |- x1.in 2) node[left]{\texttt{b}} -- (x1.in 2);
+  \draw (0.6,0 |- x1.in 1) node[circ]{} |- (a1.in 1);
+  \draw (0.1,0 |- x1.in 2) node[circ]{} |- (a1.in 2);
+  \draw (-0.4,0 |- a2.in 2) node[left]{\texttt{carry\_in}} -- (4.9,0 |- a2.in 2) node[circ]{} -- (a2.in 2);
+  \draw (4.9,0 |- a2.in 2) |- (x2.in 2);
+  \draw (x1.out) -- (x2.in 1);
+  \draw (4.4,0 |- x1.out) node[circ]{} |- (a2.in 1);
+  \draw (a2.out) -| (9.0,0 |- o1.in 1) -- (o1.in 1);
+  \draw (a1.out) -| (9.0,0 |- o1.in 2) -- (o1.in 2);
+  \draw (x2.out) -- ++(1.2,0) node[right]{\texttt{sum}};
+  \draw (o1.out) -- ++(0.6,0) node[right]{\texttt{carry\_out}};
+  \node[font=\small, above=2mm] at (x1.north) {L3: \texttt{xor\_ab}};
+  \node[font=\small, below=2mm] at (a1.south) {L4: \texttt{and\_ab}};
+  \node[font=\small, above=2mm] at (x2.north) {L7: \texttt{self.sum}};
+  \node[font=\small, below=1mm] at (a2.south) {L5: \texttt{and\_xor\_carry}};
+  \node[font=\small, below=2mm] at (o1.south) {L8: \texttt{self.carry\_out}};
+\end{circuitikz}
+\caption{Somador completo, com a linha do Código~\ref{cod:fulladder} que cria cada porta.}
+\label{fig:fulladder}
+\end{figure}
+
+O \texttt{RippleCarryAdder} encadeia $n$ somadores completos: para cada posição, usa \texttt{BitSlice} para extrair os \textit{bits} correspondentes dos dois operandos, instancia um \texttt{FullAdder} e liga seu \texttt{carry\_out} ao \texttt{carry\_in} do estágio seguinte; ao final, um \texttt{Bus} concatena as $n$ saídas de soma. O estouro (\textit{overflow}) não recebe nenhum tratamento especial: a soma só tem $n$ fios, e o \textit{carry} do último estágio fica disponível como \texttt{carry\_out}, exatamente como em \textit{hardware}.
+
+Ao lado dele existe o \texttt{BehavioralAdder}, uma descrição comportamental com a mesma interface: converte os vetores para inteiros, soma, converte de volta e trunca o resultado para $n$ \textit{bits}. Ele é útil quando o objeto de estudo é outra parte do circuito, como um registrador, e permite comparar as duas descrições do mesmo componente (Seção~\ref{sec:observacao}).
+
+\subsection{Elementos sequenciais}
+
+A memória é construída com realimentação genuína. O \textit{latch} SR é formado por duas portas NOR cruzadas; como a primeira porta precisa da saída da segunda antes de ela existir, um \texttt{BitArray} provisório fecha o laço e passa a acompanhar a saída real assim que ela é criada. Sobre ele são montados um \textit{latch} D e um \textit{flip-flop} D mestre-escravo, formado por dois \textit{latches} D com \textit{clocks} complementares, cuja saída só muda na borda de subida. O \texttt{DFlipFlopRegister} agrupa $n$ desses \textit{flip-flops}, novamente com \texttt{BitSlice} e \texttt{Bus}. Em paralelo, o \texttt{BehavioralRegister} implementa a mesma interface em lógica Python, capturando a entrada quando detecta a borda de subida do \textit{clock}. Ambos aceitam um parâmetro \texttt{feedback\_target}, que copia o valor capturado para um sinal de entrada do circuito e permite fechar laços como o de um contador.
+
+\subsection{Montando um circuito}
+
+O Código~\ref{cod:contador} monta um contador de 3 \textit{bits}: o somador soma 1 ao valor atual, e o registrador captura o resultado a cada pulso de \textit{clock} e o realimenta para a entrada do somador. A ``simulação'' consiste apenas em alternar o \textit{clock}: cada atribuição dispara a cadeia de notificações, e o contador imprime \texttt{001}, \texttt{010}, \ldots, \texttt{111}, \texttt{000}.
+
+\begin{lstlisting}[caption={Contador de 3 \textit{bits} realimentado.}, label=cod:contador]
+increment = BitArray([False, False, True])
+valor = BitArray([False, False, False])
+somador = RippleCarryAdder(valor, increment)
+
+clock = BitArray(False)
+contador = BehavioralRegister(
+    clock, somador.sum, feedback_target=valor)
+
+for _ in range(8):
+    clock.output = False
+    clock.output = True       # um pulso
+    print(contador.output)
+\end{lstlisting}
+
+\subsection{Propagação sem motor de simulação}
+\label{sec:engine}
+
+O comportamento descrito resulta de três propriedades do contrato, e não de um módulo à parte. Primeiro, a \textbf{notificação é síncrona e em cadeia}: uma atribuição dispara chamadas encadeadas, e toda a propagação termina antes de a próxima linha do código do estudante executar. Segundo, a \textbf{ordem de notificação} é a ordem de registro dos \textit{listeners}, que segue a ordem de construção dos componentes; é ela que garante, no \textit{flip-flop} mestre-escravo, que o mestre feche antes de o escravo abrir. Terceiro, o \textbf{filtro por igualdade} interrompe a propagação quando um valor não muda, o que faz os laços de realimentação, como o do \textit{latch} SR, estabilizarem. Não há laço central, agendador nem noção de tempo simulado.
+
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Validação dos circuitos}
+
+Foram validados, comparando a saída da biblioteca com o comportamento teoricamente esperado: uma porta NOT reativa; o meio-somador e o somador completo, nas oito combinações de entrada; o \textit{latch} SR (\textit{set}, \textit{hold} e \textit{reset}); o \textit{flip-flop} D isolado; dois \textit{flip-flops toggle}, um com cada tipo de registrador; e três contadores de 3 \textit{bits}. A Tabela~\ref{tab:contadores} mostra dois destes últimos, ambos com o somador de portas: um com o \texttt{BehavioralRegister} e outro com o \texttt{DFlipFlopRegister}, montado só com portas.
+
+\begin{table}[ht]
+\centering
+\caption{Contador de 3 \textit{bits} com \texttt{RippleCarryAdder}, usando cada um dos registradores.}
+\label{tab:contadores}
+\small
+\begin{tabular}{c l l}
+\toprule
+\textbf{Pulso} & \textbf{\texttt{BehavioralRegister}} & \textbf{\texttt{DFlipFlopRegister}} \\
+\midrule
+inicial & \texttt{None} & \texttt{111} \\
+1 & \texttt{001} & \texttt{000} \\
+2 & \texttt{010} & \texttt{001} \\
+3 & \texttt{011} & \texttt{010} \\
+4 & \texttt{100} & \texttt{011} \\
+5 & \texttt{101} & \texttt{100} \\
+6 & \texttt{110} & \texttt{101} \\
+7 & \texttt{111} (\texttt{carry\_out} = 1) & \texttt{110} \\
+8 & \texttt{000} & \texttt{111} (\texttt{carry\_out} = 1) \\
+9 & \texttt{001} & \texttt{000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As duas sequências são idênticas, inclusive no ponto de \textit{overflow}, que aparece naturalmente no \texttt{carry\_out} do somador quando o valor \texttt{111} é realimentado. A defasagem de uma posição do \texttt{DFlipFlopRegister} vem do valor inicial do \texttt{BitArray} provisório que fecha o laço de cada \textit{latch} SR, que faz cada \textit{flip-flop} começar em 1: em um circuito físico esse valor seria indeterminado, e aqui é fixo, mas arbitrário. O resultado mostra que um registrador de $n$ \textit{bits} montado só com portas, com realimentação através de \textit{latches}, estabiliza corretamente sob a convenção de ordenação da Seção~\ref{sec:engine}.
+
+Cada resultado foi transformado em um caso de teste automatizado com o módulo \texttt{unittest} da biblioteca padrão, incluindo o \texttt{RippleCarryAdder} de 3 \textit{bits} nas 64 combinações de operandos. Um dos testes cobre um defeito encontrado durante o desenvolvimento, em que o \texttt{BehavioralRegister} também capturava na borda de descida quando o \textit{clock} era representado como lista. Os treze testes passam na versão final.
+
+\subsection{Recursos de observação}
+\label{sec:observacao}
+
+Como cada componente é um objeto Python e a propagação acontece por chamadas de função, o estudante pode observar o circuito por dentro registrando os próprios \textit{listeners}. O Código~\ref{cod:transitorios} soma \texttt{0001} a \texttt{0111} em um somador de portas e no somador comportamental, imprimindo cada valor assumido pelas saídas.
+
+\begin{lstlisting}[caption={Observação dos estados transitórios de dois somadores.}, label=cod:transitorios]
+a = BitArray([False, True, True, True])       # 0111
+b = BitArray([False, False, False, False])    # 0000
+estrutural = RippleCarryAdder(a, b).sum
+comportamental = BehavioralAdder(a, b)
+estrutural.add_listener(lambda old, new: print(new))
+comportamental.add_listener(lambda old, new: print(new))
+b.output = [False, False, False, True]        # + 0001
+\end{lstlisting}
+
+A saída estrutural passa por \texttt{0110}, \texttt{1110}, \texttt{1010} e chega a \texttt{1000}, enquanto a comportamental vai direto a \texttt{1000}. O primeiro valor corresponde ao \textit{bit} menos significativo ($1+1=0$, vai 1); em seguida, o \textit{carry} percorre a cadeia até o \textit{bit} mais significativo antes que os estágios intermediários recalculem suas somas, na volta da recursão. O estudante vê o \textit{carry} se propagar estágio a estágio, o que não acontece na descrição comportamental. A ordem exata desses valores reflete a ordem de notificação, e não atrasos físicos.
+
+Com a mesma técnica, em poucas linhas cada, foram construídos outros recursos: a \textbf{atividade de chaveamento}, contando as mudanças nas saídas dos estágios de um somador de 8 \textit{bits} (somar 1 a \texttt{00000000} muda uma saída; a \texttt{01111111}, quinze, o pior caso do \textit{ripple-carry}); uma \textbf{sonda com asserção}, que interrompe a execução no instante em que o \textit{latch} SR recebe a combinação inválida $S = R = 1$; o \textbf{caminho da propagação}, reconstruído a partir da pilha de chamadas do Python (\texttt{BitArray} $\rightarrow$ \texttt{BitSlice} $\rightarrow$ \texttt{And} $\rightarrow$ \texttt{Or} $\rightarrow$ \texttt{And} $\rightarrow$ \texttt{Or}); e a \textbf{equivalência entre descrições}, verificando que o somador estrutural e o comportamental produzem a mesma saída nas 64 combinações de 3 \textit{bits}. Vários desses recursos existem em outras ferramentas, como diagramas de tempo e asserções em simuladores de HDL, mas como funcionalidades prontas; aqui, são escritos pelo estudante sobre o mesmo mecanismo que faz o circuito funcionar.
+
+\subsection{Limitações}
+
+A biblioteca não modela atraso de propagação: todas as portas reagem no mesmo instante lógico. Isso basta para os circuitos testados, desde que a ordem de notificação siga a ordem de construção, mas não há garantia de que topologias de realimentação através de \textit{latches} mais complexas estabilizem sob a mesma convenção. Além disso, as portas assumem entradas do mesmo tamanho sem verificar esse requisito, e o \texttt{BehavioralRegister} não oferece \textit{reset} assíncrono nem \textit{enable}.
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho apresentou uma biblioteca em Python para modelagem de circuitos digitais na qual o comportamento do circuito é produto da própria modelagem: cada componente implementa o padrão \textit{Observer}, e a propagação acontece pelas chamadas entre os objetos que o estudante cria, sem um motor de simulação separado. Componentes estruturais e comportamentais, incluindo um registrador montado só com portas lógicas, reproduziram o comportamento esperado nos circuitos de exemplo e são verificados por testes automatizados. Como a propagação é código Python comum, recursos de observação que em outras ferramentas são funcionalidades prontas podem ser escritos pelo próprio estudante em poucas linhas.
+
+Como trabalhos futuros, destacam-se: um modelo de atraso nas portas e nos fios, com agendamento de eventos, que tornaria a estabilização independente da ordem de notificação; novos componentes, como multiplexadores, decodificadores e as portas NAND e NOR de 2, 3 e 4 entradas da tecnologia CMOS, que permitiriam exercitar o mapeamento tecnológico; a geração de diagramas de tempo e uma interface de captura de esquemáticos que gere o código Python correspondente; e, principalmente, a avaliação pedagógica da biblioteca em turmas da disciplina de Circuitos e Técnicas Digitais.
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}

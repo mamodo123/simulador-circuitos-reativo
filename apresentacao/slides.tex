@@ -1,0 +1,1044 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% --- Idioma, fontes e pacotes ---
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{paratype}
+\renewcommand*\familydefault{\sfdefault}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, shapes.misc}
+\usepackage{circuitikz}
+\usepackage{minted}
+\usepackage{appendixnumberbeamer}
+\usepackage{qrcode}
+\graphicspath{{../latex/figuras/}}
+
+\newcommand{\ok}{\ding{51}}
+\newcommand{\nao}{\ding{55}}
+
+% --- Identidade visual (mesmo padrão das apresentações de referência) ---
+\definecolor{azul}{HTML}{0000DC}
+\definecolor{azulclaro}{HTML}{E6E6FB}
+\definecolor{azulfundo}{HTML}{0000FF}
+\definecolor{cinza}{HTML}{555555}
+
+\setbeamercolor{structure}{fg=azul}
+\setbeamercolor{frametitle}{fg=azul}
+\setbeamercolor{title}{fg=azul}
+\setbeamercolor{block title}{bg=azul, fg=white}
+\setbeamercolor{block body}{bg=azulclaro, fg=black}
+\setbeamercolor{block title alerted}{bg=azul, fg=white}
+\setbeamercolor{block body alerted}{bg=azulclaro, fg=black}
+\setbeamerfont{frametitle}{series=\bfseries, size=\Large}
+\setbeamerfont{block title}{size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}{\raggedright\insertcaption\par}
+
+% seção atual no topo, centralizada
+\setbeamertemplate{headline}{%
+  \vskip3pt\centering{\usebeamerfont{footline}\tiny\color{azul}\bfseries\insertsectionhead}\par\vskip-2pt}
+
+% rodapé: autor · título curto · data      página / total
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox to\paperwidth{\hspace{0.6cm}%
+    {\tiny\color{azul}C. R. Esteche \textbullet{} \textbf{\insertshorttitle} \textbullet{} \insertshortdate}%
+    \hfill{\tiny\color{azul}\insertframenumber{} / \inserttotalframenumber}\hspace{0.6cm}}\vskip6pt}
+
+\setminted{fontsize=\scriptsize, frame=single, framesep=4pt, linenos=false, tabsize=4}
+
+% --- Dados do trabalho ---
+\title{Uma Biblioteca de Simulação de Circuitos Digitais em Python com Propagação Reativa}
+\subtitle{Uma etapa preparatória entre a programação em Python e as HDLs}
+\author{Cainã Rinaldi Esteche}
+\date{\today}
+\newcommand{\tituloCurto}{Simulador de circuitos com propagação reativa}
+
+\makeatletter
+\def\insertshorttitle{\tituloCurto}
+\makeatother
+
+\begin{document}
+
+% =====================================================================
+% Capa
+% =====================================================================
+{\setbeamertemplate{footline}{}\setbeamertemplate{headline}{}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west] at ($(current page.north west)+(0.4,-0.3)$) {\includegraphics[height=1.35cm]{brasao_ufsc_crest.png}};
+    \node[anchor=north, align=center, font=\footnotesize] at ($(current page.north)+(0,-0.45)$)
+      {Universidade Federal de Santa Catarina (UFSC)\\Departamento de Informática e Estatística\\Ciência da Computação};
+  \end{tikzpicture}
+  \vspace{1.3cm}
+  \begin{center}
+    {\usebeamercolor[fg]{title}\bfseries\Large\inserttitle\par}
+    \vspace{0.25cm}
+    {\small\insertsubtitle\par}
+    \vspace{0.45cm}
+    {\bfseries\insertauthor\par}
+    \vspace{0.3cm}
+    {\small Trabalho de Conclusão de Curso\par}
+  \end{center}
+  \vfill
+  {\footnotesize
+  \textbf{Orientadora}: Profa. Dra. Cristina Meinhardt\\
+  \textbf{Coorientador}: Prof. Dr. Ismael Seidel\\[3pt]
+  \insertdate}
+\end{frame}
+}
+
+\begin{frame}{Roteiro}
+  \vspace{0.3cm}
+  \begin{itemize}\setlength{\itemsep}{9pt}
+    \item[] {\color{azul}Introdução}
+    \item[] {\color{azul}Fundamentação e trabalhos relacionados}
+    \item[] {\color{azul}Proposta: a biblioteca}
+    \item[] {\color{azul}Resultados}
+    \item[] {\color{azul}Conclusão}
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Introdução}
+% =====================================================================
+
+\begin{frame}{Do Python ao VHDL em poucos semestres}
+  \begin{center}
+  \begin{tikzpicture}[caixa/.style={draw=azul, fill=azulclaro, rounded corners, minimum width=4.2cm, minimum height=1.3cm, align=center, font=\small}, >={Latex[length=2.5mm]}]
+    \node[caixa] (poo) {\textbf{Programação Orientada a Objetos}\\Python: sequencial, enxuto,\\``editar, executar, ver''};
+    \node[caixa, right=2.6cm of poo] (ctd) {\textbf{Circuitos e Técnicas Digitais}\\VHDL: concorrente, formal,\\compilação e síntese};
+    \draw[->, very thick, azul] (poo) -- node[above, font=\footnotesize]{salto abrupto} (ctd);
+  \end{tikzpicture}
+  \end{center}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{A linguagem}
+      \begin{itemize}\small
+        \item Troca, ao mesmo tempo, de \textbf{paradigma} (concorrente) e de \textbf{sintaxe} (entidades, arquiteturas, sinais tipados).
+        \item A dificuldade dos conceitos de circuitos se soma à da linguagem.
+        \item Não é só o VHDL: Verilog e SystemVerilog têm a mesma natureza.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{A ferramenta}
+      \begin{itemize}\small
+        \item \textbf{Ambientes pesados} (Quartus, Vivado): instalação grande, lentos para abrir e configurar.
+        \item \textbf{Compilação e síntese} levam de segundos a minutos, mesmo para exemplos simples: adeus ao ``salvar e rodar''.
+        \item Feitos para \textbf{projeto em FPGA}: síntese, temporização, pinagem; recursos que um iniciante ainda não usa, mas precisa atravessar.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{O mesmo meio-somador, nas duas linguagens}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{VHDL}
+\begin{minted}{vhdl}
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity half_adder is
+  port (a, b       : in  std_logic;
+        sum, carry : out std_logic);
+end entity;
+
+architecture rtl of half_adder is
+begin
+  sum   <= a xor b;
+  carry <= a and b;
+end architecture;
+\end{minted}
+      {\footnotesize + \textit{testbench}, compilação e simulação em ferramenta própria.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Python, com a biblioteca proposta}
+\begin{minted}{python}
+a = BitArray([True])
+b = BitArray([False])
+sum = Xor(a, b)
+carry = And(a, b)
+print(sum.output, carry.output)
+# [True] [False]
+
+b.output = [True]   # propaga sozinho
+print(sum.output, carry.output)
+# [False] [True]
+\end{minted}
+      \vspace{0.2cm}
+      \begin{itemize}
+        \item Executa na hora, no interpretador.
+        \item Nenhuma ferramenta além do Python.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Um problema reconhecido na literatura}
+  \begin{itemize}\setlength{\itemsep}{6pt}
+    \item Mapeamentos sistemáticos: \textbf{13 jogos educacionais} para Circuitos Digitais na última década; ``a disciplina [\ldots] muitas vezes é considerada tediosa pelos alunos'' (SANTINI \textit{et al.}, 2023).
+    \item ``O ensino de Circuitos Lógicos [\ldots] enfrenta desafios pela complexidade dos conceitos'' (DÔNDICI \textit{et al.}, 2025).
+    \item Evasão estimada de \textbf{47,6\%} (Ciência da Computação) e \textbf{54,5\%} (Informática) na UEM; principal fator percebido: a didática (FUKAO \textit{et al.}, 2023).
+    \item Ensino com FPGA e VHDL: dos 15 estudantes consultados, \textbf{nenhum} escolheu só VHDL e FPGA (AZEVEDO, 2017).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Problema e objetivo}
+  \begin{block}{Problema}
+    Como apoiar o aprendizado de portas lógicas, propagação de sinais e componentes sequenciais sem que a sintaxe, o ambiente e o tempo de compilação de uma HDL sejam obstáculos adicionais no primeiro contato?
+  \end{block}
+  \vspace{0.2cm}
+  \begin{block}{Objetivo}
+    Desenvolver, em Python, uma \textbf{biblioteca didática de simulação de circuitos digitais} baseada em \textbf{propagação reativa de sinais}, como etapa preparatória antes das HDLs.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Objetivos específicos}
+  \begin{enumerate}\setlength{\itemsep}{7pt}
+    \item Modelar um \textbf{barramento de \textit{bits}} que notifique automaticamente os componentes conectados quando seu valor muda.
+    \item Implementar as \textbf{portas lógicas básicas} (NOT, AND, OR, XOR) como componentes que se recalculam sozinhos.
+    \item Implementar um \textbf{registrador sensível à borda de subida} do \textit{clock}, base dos circuitos sequenciais.
+    \item Construir \textbf{circuitos compostos}: meio-somador, somador completo, contadores e \textit{flip-flop toggle}.
+    \item \textbf{Avaliar} se a abordagem reproduz corretamente o comportamento esperado desses circuitos.
+  \end{enumerate}
+\end{frame}
+
+% =====================================================================
+\section{Fundamentação e trabalhos relacionados}
+% =====================================================================
+
+\begin{frame}{Programação reativa e o padrão \textit{Observer}}
+  \begin{columns}[c]
+    \begin{column}{0.47\textwidth}
+      \begin{itemize}\setlength{\itemsep}{5pt}
+        \item Um valor reativo \textbf{notifica} quem depende dele sempre que muda (BAINOMUGISHA \textit{et al.}, 2013).
+        \item As dependências são declaradas uma vez, ao conectar os componentes.
+        \item \textit{Observer} (GAMMA \textit{et al.}, 1995): o observado mantém uma lista de observadores e os avisa.
+        \item Em um circuito, \textbf{as conexões são o próprio grafo de dependências}, como os fios.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[sinal/.style={draw=azul, fill=azulclaro, rounded corners, minimum width=1.6cm, minimum height=0.7cm, font=\footnotesize}, >={Latex[length=2mm]}]
+        \node[sinal] (a) at (0,0.8) {\texttt{a}};
+        \node[sinal] (b) at (0,-0.8) {\texttt{b}};
+        \node[sinal] (x) at (2.6,0) {\texttt{Xor}};
+        \node[sinal] (s) at (5.0,0) {\texttt{FullAdder}};
+        \draw[->, azul, thick] (a) -- node[above, sloped, font=\tiny]{notifica} (x);
+        \draw[->, azul, thick] (b) -- node[below, sloped, font=\tiny]{notifica} (x);
+        \draw[->, azul, thick] (x) -- node[above, font=\tiny]{notifica} (s);
+        \node[font=\scriptsize, align=center, text=cinza] at (2.6,-1.6) {cada componente é observador das entradas\\e observado por quem está na sua saída};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Descrição estrutural e comportamental}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Estrutural (\textit{structural})}
+        O componente é definido \textbf{pelas partes e ligações}: um somador de N \textit{bits} são N somadores completos interligados.
+      \end{block}
+      \vspace{0.15cm}
+      \centering{\small Na biblioteca: \texttt{RippleCarryAdder}, \texttt{DFlipFlopRegister}}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Comportamental (\textit{behavioral})}
+        O componente é definido \textbf{pelo que faz}, com construções de alto nível: \texttt{s <= a + b}.
+      \end{block}
+      \vspace{0.15cm}
+      \centering{\small Na biblioteca: \texttt{BehavioralAdder}, \texttt{BehavioralRegister}}
+    \end{column}
+  \end{columns}
+  \vspace{0.4cm}
+  \begin{itemize}
+    \item A mesma distinção das HDLs (ASHENDEN, 2008): o estudante a reencontra depois, em VHDL.
+    \item Cada componente comportamental tem uma contraparte estrutural, montada só com portas.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Trabalhos relacionados}
+  \centering\scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l l c c c c c c c@{}}
+    \toprule
+    \textbf{Ferramenta} & \textbf{Plataforma} & \textbf{Interface} & \textbf{\shortstack{Sem\\instalação}} & \textbf{\shortstack{Diagrama\\de tempo}} & \textbf{Atraso} & \textbf{\shortstack{HDL/\\FPGA}} & \textbf{\shortstack{Propagação nos\\componentes}} & \textbf{\shortstack{Código\\aberto}} \\
+    \midrule
+    Logisim & Java & G & \nao & \nao & \ok & \nao & \nao & \ok \\
+    CircuitVerse & Navegador & G & \ok & \ok & \ok & \ok & \nao & \ok \\
+    DigitalJS & Navegador (Verilog) & H & \ok & \ok & ? & \ok & \nao & \ok \\
+    FPGA Emulator Web & Navegador (VHDL) & H & \ok & ? & ? & \ok & \nao & \ok \\
+    Proteus & Windows & G & \nao & \ok & \ok & \nao & \nao & \nao \\
+    BinPy & Python & C & P$^{1}$ & P & \nao & \nao & P$^{2}$ & \ok \\
+    MyHDL & Python & C & P$^{1}$ & \ok & \ok & \ok & P$^{3}$ & \ok \\
+    PyRTL & Python & C & P$^{1}$ & \ok & \nao & \ok & P$^{3}$ & \ok \\
+    simuGATE & Python/Kivy & G & \nao & \nao & \nao & \nao & \nao & P$^{4}$ \\
+    \midrule
+    \textbf{Este trabalho} & \textbf{Python} & C & \ok & \nao & \nao & \nao & \ok & \ok \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{0.12cm}
+  {\raggedright\tiny
+  \textbf{Interface}: G = gráfica; C = código; H = híbrida (HDL desenhada como circuito).\quad
+  \ok\ atende;\; \nao\ não atende;\; P = parcial;\; ? = não verificável na documentação.\\
+  \textbf{Propagação nos componentes}: a propagação é feita pelos próprios objetos que o estudante cria e lê (\textit{Observer}), e não por uma interface, por chamadas manuais ou por um núcleo de simulação separado.\\
+  $^{1}$ exige \texttt{pip install}.\;
+  $^{2}$ só nas portas; nos sequenciais é preciso chamar \texttt{trigger()}.\;
+  $^{3}$ código Python aberto, mas a propagação é feita por um núcleo/laço de simulação.\;
+  $^{4}$ sem licença declarada.\par}
+  \vspace{0.12cm}
+  \begin{block}{Lacuna}
+    \scriptsize Nenhuma reúne linguagem já conhecida, uso sem instalação além do Python e propagação feita pelos próprios componentes. O BinPy é o mais próximo, mas não propaga nos sequenciais e não é mantido desde 2016.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Escopo: o que fica de fora, e por quê}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Interface gráfica}
+        \small Deliberada: o estudante descreve o circuito em texto, como fará nas HDLs. Ferramentas gráficas já cumprem bem esse papel.
+      \end{block}
+      \vspace{0.15cm}
+      \begin{block}{Diagrama de tempo}
+        \small Substituído pela impressão do estado a cada ciclo e pelos recursos de observação; possível sobre o mesmo mecanismo (trabalho futuro).
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Atraso de propagação}
+        \small Simplificação: os conteúdos introdutórios dependem do comportamento lógico, não da temporização.
+      \end{block}
+      \vspace{0.15cm}
+      \begin{block}{HDL e síntese em FPGA}
+        \small Fora do escopo por definição: a biblioteca prepara para as HDLs, não as substitui. Para isso existem MyHDL, PyRTL e as próprias HDLs.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Proposta: a biblioteca}
+% =====================================================================
+
+\begin{frame}{Arquitetura: um contrato comum}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      Todo componente implementa três membros:
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item \texttt{output}: valor atual do sinal;
+        \item \texttt{add\_listener(fn)}: registra quem será avisado;
+        \item \texttt{trigger\_change(old, new)}: recalcula e notifica.
+      \end{itemize}
+      \vspace{0.2cm}
+      \begin{block}{Sem núcleo de simulação}
+        \small Não há laço central nem agendador: a propagação acontece na própria pilha de chamadas do Python.
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[pac/.style={draw=azul, fill=azulclaro, rounded corners, minimum width=4.6cm, minimum height=0.62cm, align=left, font=\scriptsize, text width=4.3cm}]
+        \node[pac] (s) at (0,1.5) {\textbf{signals}: \texttt{BitArray}, \texttt{BitSlice}, \texttt{Bus}};
+        \node[pac] (g) at (0,0.65) {\textbf{gates}: \texttt{Not}, \texttt{And}, \texttt{Or}, \texttt{Xor}, \texttt{Nor}};
+        \node[pac] (c) at (0,-0.4) {\textbf{components}: somadores, \textit{latches}, \textit{flip-flops}, registradores};
+        \node[pac] (u) at (0,-1.35) {\textbf{utils}: conversões binárias};
+      \end{tikzpicture}
+      \par\vspace{0.15cm}{\scriptsize Python puro, sem dependências externas.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A \textit{engine} de propagação: o \textit{Observer} em ação}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{6pt}
+        \item \textbf{Observado e observador}: cada sinal guarda uma lista de \textit{listeners}; cada porta se inscreve nas suas entradas e é observada por quem está na sua saída.
+        \item \textbf{Notificação em cadeia síncrona}: uma atribuição dispara chamadas encadeadas, e tudo está resolvido antes de a linha seguinte do código executar.
+        \item \textbf{Ordem de notificação}: \textit{listeners} na ordem de registro; é o que faz os circuitos sequenciais funcionarem (adiante).
+        \item \textbf{Filtro por igualdade}: só propaga se o valor mudou; laços de realimentação param sozinhos.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[obj/.style={draw=azul, fill=azulclaro, font=\scriptsize, minimum width=1.9cm, minimum height=0.55cm}, >={Latex[length=2mm]}]
+        \node[font=\scriptsize] (c) at (0,0.1) {\texttt{a.output = [True]}};
+        \node[obj] (a) at (0,-0.9) {\texttt{a}: \texttt{BitArray}};
+        \node[obj] (x) at (0,-1.9) {\texttt{Xor}};
+        \node[obj] (n) at (0,-2.9) {\texttt{And}};
+        \node[obj] (o) at (0,-3.9) {\texttt{Or}};
+        \draw[->] (c) -- node[right, font=\tiny]{\textit{setter}} (a);
+        \draw[->] (a) -- node[right, font=\tiny]{notifica} (x);
+        \draw[->] (x) -- node[right, font=\tiny]{recalcula e notifica} (n);
+        \draw[->] (n) -- node[right, font=\tiny]{recalcula e notifica} (o);
+        \node[font=\tiny, text=cinza, align=center] at (0,-4.6) {uma única atribuição externa;\\o resto é pilha de chamadas do Python};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{O sinal reativo: \texttt{BitArray}}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+\begin{minted}{python}
+class BitArray:
+    def __init__(self, initial_value):
+        self._output = initial_value
+        self._listeners = []
+
+    @property
+    def output(self):
+        return self._output
+
+    @output.setter
+    def output(self, value):
+        previous_output = self._output
+        if value == previous_output:
+            return
+        self._output = value
+        for listener in self._listeners:
+            listener(previous_output, value)
+\end{minted}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\setlength{\itemsep}{6pt}
+        \item Uma \textbf{atribuição comum} (\texttt{sinal.output = v}) dispara a notificação: \texttt{@property}.
+        \item \textbf{Filtro por igualdade}: só notifica quando o valor muda; é o que permite laços de realimentação.
+        \item 1 \textit{bit} = um fio; N \textit{bits} = um barramento.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Portas lógicas: do símbolo ao código}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+\begin{minted}[linenos, numbersep=4pt, fontsize=\tiny]{python}
+class Xor:
+    def __init__(self, a, b):
+        self._a = a
+        self._b = b
+        self._output = None
+        self._listeners = []
+        self._a.add_listener(self.trigger_change)
+        self._b.add_listener(self.trigger_change)
+        self.trigger_change(None, None)
+
+    def trigger_change(self, old, new):
+        previous_output = self._output
+        new_value = [self._a.output[i] ^ self._b.output[i]
+                     for i in range(len(self._a.output))]
+        if new_value == previous_output:
+            return self._output
+        self._output = new_value
+        for listener in self._listeners:
+            listener(previous_output, new_value)
+        return self._output
+\end{minted}
+      {\tiny \texttt{gates/xor\_gate.py}, sem as \textit{docstrings}; \texttt{output} e \texttt{add\_listener} são iguais aos do \texttt{BitArray}.}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \centering
+      \begin{circuitikz}[>={Latex[length=2mm]}]
+        \node[xor port] (x) at (0,0) {};
+        \draw (x.in 1) -- ++(-1.0,0) node[left]{\texttt{a}};
+        \draw (x.in 2) -- ++(-1.0,0) node[left]{\texttt{b}};
+        \draw (x.out) -- ++(1.0,0) node[right]{\texttt{output}};
+        \node[font=\tiny, align=center] (n1) at (-1.4,1.4) {L7--8: inscreve-se\\em \texttt{a} e \texttt{b}};
+        \draw[dashed,->] (n1.south) -- ($(x.in 1)+(-0.6,0.05)$);
+        \node[font=\tiny, align=center] (n3) at (1.5,1.4) {L17: guarda a saída\\L18--19: notifica};
+        \draw[dashed,->] (n3.south) -- ($(x.out)+(0.5,0.05)$);
+        \node[font=\tiny, align=center] (n2) at (0,-1.4) {L13--14: \texttt{a[i] \textasciicircum{} b[i]} bit a bit\\L15--16: para se nada mudou};
+        \draw[dashed,->] (n2.north) -- (x.south);
+      \end{circuitikz}
+      \vspace{0.3cm}
+      \begin{itemize}\small
+        \item Todas as portas têm essa estrutura; só muda a operação da linha 13.
+        \item L15--16 é o filtro por igualdade.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Somador completo: o circuito é o código}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+\begin{minted}[linenos, numbersep=4pt, fontsize=\tiny]{python}
+class FullAdder:
+    def __init__(self, a, b, carry_in):
+        xor_ab = Xor(a, b)
+        and_ab = And(a, b)
+        and_xor_carry = And(xor_ab, carry_in)
+
+        self.sum = Xor(xor_ab, carry_in)
+        self.carry_out = Or(and_ab, and_xor_carry)
+\end{minted}
+      \begin{itemize}\small
+        \item Cada linha cria \textbf{uma porta}.
+        \item Passar um sinal como argumento é \textbf{ligar um fio}: a porta se inscreve como \textit{listener} dele.
+        \item Não há laço de simulação: mudou \texttt{a}, a mudança percorre as portas sozinha.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \begin{circuitikz}[scale=0.5, every node/.style={transform shape}]
+        \node[xor port] (x1) at (2.4,0) {};
+        \node[and port] (a1) at (2.4,-3.2) {};
+        \node[xor port, anchor=in 1] (x2) at (5.6,0) {};
+        \node[and port, anchor=in 1] (a2) at (5.6,-1.6) {};
+        \node[or port] (o1) at (10.6,-2.4) {};
+        \draw (-0.4,0 |- x1.in 1) node[left]{\texttt{a}} -- (x1.in 1);
+        \draw (-0.4,0 |- x1.in 2) node[left]{\texttt{b}} -- (x1.in 2);
+        \draw (0.6,0 |- x1.in 1) node[circ]{} |- (a1.in 1);
+        \draw (0.1,0 |- x1.in 2) node[circ]{} |- (a1.in 2);
+        \draw (-0.4,0 |- a2.in 2) node[left]{\texttt{carry\_in}} -- (4.9,0 |- a2.in 2) node[circ]{} -- (a2.in 2);
+        \draw (4.9,0 |- a2.in 2) |- (x2.in 2);
+        \draw (x1.out) -- (x2.in 1);
+        \draw (4.4,0 |- x1.out) node[circ]{} |- (a2.in 1);
+        \draw (a2.out) -| (9.0,0 |- o1.in 1) -- (o1.in 1);
+        \draw (a1.out) -| (9.0,0 |- o1.in 2) -- (o1.in 2);
+        \draw (x2.out) -- ++(1.2,0) node[right]{\texttt{sum}};
+        \draw (o1.out) -- ++(0.6,0) node[right]{\texttt{carry\_out}};
+        \node[font=\small, text=azul, above=2mm] at (x1.north) {L3: \texttt{xor\_ab}};
+        \node[font=\small, text=azul, below=2mm] at (a1.south) {L4: \texttt{and\_ab}};
+        \node[font=\small, text=azul, above=2mm] at (x2.north) {L7: \texttt{self.sum}};
+        \node[font=\small, text=azul, below=1mm] at (a2.south) {L5: \texttt{and\_xor\_carry}};
+        \node[font=\small, text=azul, below=2mm] at (o1.south) {L8: \texttt{self.carry\_out}};
+      \end{circuitikz}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Somador de N \textit{bits}: encadeando \texttt{FullAdder}}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{minted}[linenos, numbersep=4pt, fontsize=\tiny]{python}
+class RippleCarryAdder:
+    def __init__(self, a, b, carry_in=None):
+        width = len(a.output)
+        carry = carry_in if carry_in is not None else BitArray([False])
+
+        sum_bits = [None] * width
+        self.full_adders = []
+        for i in range(width - 1, -1, -1):
+            bit_a = BitSlice(a, i)
+            bit_b = BitSlice(b, i)
+            full_adder = FullAdder(bit_a, bit_b, carry)
+            self.full_adders.append(full_adder)
+            sum_bits[i] = full_adder.sum
+            carry = full_adder.carry_out
+
+        self.sum = Bus(sum_bits)
+        self.carry_out = carry
+\end{minted}
+      {\tiny \texttt{BitSlice}: pega um fio de um barramento. \texttt{Bus}: junta fios em um barramento.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}, fa/.style={draw=azul, fill=azulclaro, minimum width=1.1cm, minimum height=0.8cm, font=\scriptsize, align=center}, >={Latex[length=2mm]}, nota/.style={font=\tiny, text=azul}]
+        \foreach \i/\x in {0/0, 1/1.8, 2/3.6} {
+          \node[fa] (fa\i) at (\x,0) {\texttt{FA}\\$i=\i$};
+          \draw[<-] (fa\i.north) -- ++(0,0.45) node[above, font=\tiny]{\texttt{a[\i]}, \texttt{b[\i]}};
+          \draw[->] (fa\i.south) -- ++(0,-0.45) node[below, font=\tiny]{\texttt{sum[\i]}};
+        }
+        \draw[->] (fa2.west) -- (fa1.east);
+        \draw[->] (fa1.west) -- (fa0.east);
+        \draw[<-] (fa2.east) -- ++(0.4,0) node[right, font=\tiny]{0};
+        \draw[->] (fa0.west) -- ++(-0.4,0) node[left, font=\tiny]{\texttt{carry\_out}};
+        \node[nota] at (1.8,1.35) {L9--10: \texttt{BitSlice} de \texttt{a} e \texttt{b}};
+        \node[nota, align=center] at (2.7,0.6) {L14};
+        \node[nota, align=center] at (0.9,0.6) {L14};
+        \node[nota] at (4.5,-0.3) {L4};
+        \node[nota] at (-0.75,-0.35) {L17};
+        \node[nota] at (1.8,-1.35) {L16: \texttt{Bus} com os \texttt{sum}};
+      \end{tikzpicture}
+      \par\vspace{0.3cm}
+      \begin{block}{\textit{Overflow} sem tratamento especial}
+        \small A soma só tem N fios; o \textit{carry} do último estágio vira o \texttt{carry\_out}. O estouro surge da própria topologia.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Comportamental \textit{vs.} estrutural: \texttt{BehavioralAdder}}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+\begin{minted}[linenos, numbersep=4pt, fontsize=\tiny]{python}
+class BehavioralAdder:
+    # __init__ igual ao da Xor: inscreve-se em a e b
+
+    def trigger_change(self, old, new):
+        previous_output = self._output
+        new_value = sum_via_integer_conversion(
+            self._a.output, self._b.output)
+        if new_value == previous_output:
+            return self._output
+        self._output = new_value
+        for listener in self._listeners:
+            listener(previous_output, new_value)
+        return self._output
+
+def sum_via_integer_conversion(a, b):
+    a_int = binary_array_to_int(a)
+    b_int = binary_array_to_int(b)
+    sum_int = a_int + b_int
+    sum_array = int_to_binary_array(sum_int)
+    return pad_binary_array(sum_array, len(a))
+\end{minted}
+      {\tiny Trechos de \texttt{components/behavioral\_adder.py} e \texttt{utils/binary\_conversion.py}.}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[etapa/.style={draw=azul, fill=azulclaro, rounded corners, font=\scriptsize, align=center, minimum width=2.6cm, minimum height=0.45cm, inner sep=2pt}, >={Latex[length=2mm]}, nota/.style={font=\tiny, text=azul, anchor=west}, y=0.75cm]
+        \node[font=\scriptsize] (in) at (0,0.8) {\texttt{a}, \texttt{b}};
+        \node[etapa] (s1) at (0,0) {\textit{bits} $\rightarrow$ inteiro};
+        \node[etapa] (s2) at (0,-0.9) {soma de inteiros};
+        \node[etapa] (s3) at (0,-1.8) {inteiro $\rightarrow$ \textit{bits}};
+        \node[etapa] (s4) at (0,-2.7) {ajuste de largura};
+        \node[font=\scriptsize] (out) at (0,-3.5) {\texttt{output}};
+        \draw[->] (in) -- (s1); \draw[->] (s1) -- (s2); \draw[->] (s2) -- (s3); \draw[->] (s3) -- (s4); \draw[->] (s4) -- (out);
+        \node[nota] at (1.4,0) {L16--17};
+        \node[nota] at (1.4,-0.9) {L18};
+        \node[nota] at (1.4,-1.8) {L19};
+        \node[nota] at (1.4,-2.7) {L20 (trunca o \textit{overflow})};
+      \end{tikzpicture}
+      \begin{itemize}\scriptsize
+        \item Mesmo contrato reativo (L4--13): só muda o cálculo de \texttt{new\_value} (L6--7).
+        \item Útil quando o foco é \textbf{outra parte} do circuito (registrador, realimentação).
+        \item A primeira versão não truncava (L20) e o contador ``crescia'' para 4 \textit{bits}: propagação correta não garante componente correto.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Memória: \textit{latch} SR e \textit{flip-flop} D}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+\begin{minted}[linenos, numbersep=4pt, fontsize=\tiny]{python}
+class SRLatch:
+    def __init__(self, s, r):
+        q_not_proxy = BitArray([False])
+        self.q = Nor(r, q_not_proxy)
+        self.q_not = Nor(s, self.q)
+        self.q_not.add_listener(q_not_proxy.trigger_change)
+        q_not_proxy.output = self.q_not.output
+\end{minted}
+      \centering
+      \begin{circuitikz}[scale=0.55, every node/.style={transform shape}]
+        \node[nor port] (n1) at (3,1.6) {};
+        \node[nor port] (n2) at (3,-1.6) {};
+        \draw (n1.in 1) -- ++(-1.8,0) node[left]{\texttt{r}};
+        \draw (n2.in 2) -- ++(-1.8,0) node[left]{\texttt{s}};
+        \draw (n1.out) -- ++(1.8,0) node[right]{\texttt{q}};
+        \draw (n2.out) -- ++(1.8,0) node[right]{\texttt{q\_not}};
+        \coordinate (qtap) at ($(n1.out)+(0.5,0)$);
+        \coordinate (qntap) at ($(n2.out)+(1.0,0)$);
+        \coordinate (qleft) at ($(n2.in 1)+(-0.4,0)$);
+        \coordinate (qnleft) at ($(n1.in 2)+(-0.8,0)$);
+        \draw (qtap) node[circ]{} |- (qleft |- 0,-0.5) |- (n2.in 1);
+        \draw (qntap) node[circ]{} |- (qnleft |- 0,0.5) |- (n1.in 2);
+        \node[draw, fill=white, font=\scriptsize] at (3,0.5) {\texttt{proxy}};
+        \node[font=\small, text=azul, above=1mm] at (n1.north) {L4: \texttt{self.q}};
+        \node[font=\small, text=azul, below=1mm] at (n2.south) {L5: \texttt{self.q\_not}};
+        \node[font=\small, text=azul] at (3,-0.05) {L3, L6--7};
+      \end{circuitikz}
+      \par{\tiny Realimentação genuína: um \texttt{BitArray} provisório (\textit{proxy}) fecha o laço.}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+\begin{minted}[linenos, numbersep=4pt, fontsize=\tiny]{python}
+class DFlipFlop:
+    def __init__(self, d, clock):
+        not_clock = Not(clock)
+        self._master = DLatch(d, not_clock)
+        self._slave = DLatch(self._master, clock)
+\end{minted}
+      \centering
+      \begin{tikzpicture}[bl/.style={draw=azul, fill=azulclaro, minimum width=1.6cm, minimum height=0.8cm, align=center, font=\scriptsize}, >={Latex[length=2mm]}, nota/.style={font=\tiny, text=azul}]
+        \node[bl] (m) at (0,0) {\texttt{DLatch}\\mestre};
+        \node[bl] (s) at (2.6,0) {\texttt{DLatch}\\escravo};
+        \draw[<-] (m.west) -- ++(-0.5,0) node[left, font=\scriptsize]{\texttt{d}};
+        \draw[->] (m) -- (s);
+        \draw[->] (s.east) -- ++(0.5,0) node[right, font=\scriptsize]{\texttt{output}};
+        \draw (-0.9,-1.4) node[left, font=\scriptsize]{\texttt{clock}} -- (2.6,-1.4);
+        \draw[->] (2.6,-1.4) -- (s.south);
+        \draw[->] (0,-1.4) -- node[right, font=\tiny]{NOT} (m.south);
+        \fill (0,-1.4) circle (1.5pt);
+        \node[nota] at (0,0.65) {L4};
+        \node[nota] at (2.6,0.65) {L5};
+        \node[nota] at (0.75,-0.95) {L3};
+      \end{tikzpicture}
+      \par\vspace{0.1cm}{\tiny Mestre-escravo: a saída só muda na borda de subida. Trecho sem o parâmetro de realimentação.\par}
+      \vspace{0.2cm}
+      \begin{itemize}\footnotesize
+        \item \texttt{DFlipFlopRegister}: N \textit{flip-flops}, só portas, mesma interface do \texttt{BehavioralRegister}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Montando um circuito: contador realimentado}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+\begin{minted}{python}
+increment = BitArray([False, False, True])
+valor = BitArray([False, False, False])
+somador = RippleCarryAdder(valor, increment)
+
+clock = BitArray(False)
+contador = BehavioralRegister(
+    clock, somador.sum, feedback_target=valor)
+
+for _ in range(8):
+    clock.output = False
+    clock.output = True       # um pulso
+    print(contador.output)
+\end{minted}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[box/.style={draw=azul, fill=azulclaro, minimum width=1.8cm, minimum height=0.7cm, align=center, font=\scriptsize}, >={Latex[length=2mm]}]
+        \node[box] (inc) at (-0.7,0) {\texttt{increment}\\001};
+        \node[box] (add) at (2.7,0) {\texttt{RippleCarry}\\\texttt{Adder}};
+        \node[box] (reg) at (2.7,-1.5) {registrador};
+        \node[box] (val) at (-0.7,-1.5) {\texttt{valor}};
+        \node[box] (clk) at (2.7,-2.8) {\texttt{clock}};
+        \draw[->] (inc) -- (add);
+        \draw[->] (add) -- node[right, font=\tiny]{\texttt{sum}} (reg);
+        \draw[->] (clk) -- (reg);
+        \draw[->] (reg) -- node[below, font=\tiny]{realimenta} (val);
+        \draw[->] (val) -- (add);
+      \end{tikzpicture}
+      \par\vspace{0.25cm}
+      {\footnotesize O código \textbf{descreve o circuito}: cada conexão é um construtor; a simulação é só alternar o \textit{clock}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Resultados}
+% =====================================================================
+
+\begin{frame}{Validação dos circuitos}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\setlength{\itemsep}{5pt}
+        \item Portas, meio-somador e somador completo: tabelas-verdade completas.
+        \item \textit{Latch} SR (\textit{set}, \textit{hold}, \textit{reset}) e \textit{flip-flop} D isolado.
+        \item Dois \textit{flip-flops toggle}: com registrador comportamental e com \texttt{DFlipFlop} de portas.
+        \item \textbf{Três contadores} de 3 \textit{bits}, até o \textit{overflow}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering\scriptsize
+      \begin{tabular}{c c c}
+        \toprule
+        \textbf{Pulso} & \textbf{Contador} & \textbf{\texttt{carry\_out}} \\
+        \midrule
+        1 & 001 & 0 \\
+        2 & 010 & 0 \\
+        \ldots & \ldots & \ldots \\
+        6 & 110 & 0 \\
+        7 & 111 & \textbf{1} \\
+        8 & \textbf{000} & 0 \\
+        9 & 001 & 0 \\
+        \bottomrule
+      \end{tabular}
+      \par\vspace{0.1cm}{\tiny Contador com \texttt{RippleCarryAdder}: o \textit{overflow} aparece no \texttt{carry\_out}.}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{block}{Resultado}
+    \small Em todos os circuitos, a saída do simulador correspondeu exatamente ao comportamento esperado.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Registrador feito só com portas}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering\small
+      \begin{tabular}{c l l}
+        \toprule
+        \textbf{Pulso} & \textbf{Comportamental} & \textbf{De portas} \\
+        \midrule
+        inicial & --- & 111 \\
+        1 & 001 & 000 \\
+        2 & 010 & 001 \\
+        \ldots & \ldots & \ldots \\
+        7 & 111 & 110 \\
+        8 & 000 & 111 \\
+        9 & 001 & 000 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{5pt}
+        \item O mesmo contador, trocando o registrador comportamental pelo \texttt{DFlipFlopRegister}: \textit{latches} e portas do início ao fim.
+        \item Mesma sequência, defasada de uma posição: o valor inicial do registrador de portas é fixado pelo \textit{proxy} dos \textit{latches} SR.
+        \item O \textit{flip-flop toggle} realimentado através de si mesmo também alterna corretamente.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Testes automatizados}
+  \begin{itemize}\setlength{\itemsep}{6pt}
+    \item Cada resultado virou um caso de teste (\texttt{unittest}, biblioteca padrão): \textbf{13 testes}, todos passando.
+    \item \texttt{RippleCarryAdder} testado nas \textbf{64 combinações} de operandos de 3 \textit{bits}.
+    \item Os testes revelaram um defeito real: com \textit{clock} em lista (\texttt{[False]}), o registrador comportamental capturava também na \textbf{borda de descida}, porque em Python \texttt{[False]} é verdadeiro. Corrigido e coberto por teste.
+  \end{itemize}
+  \vspace{0.2cm}
+  \begin{block}{Reprodutibilidade}
+    \small Código, testes e exemplos no repositório público, com tutorial de instalação: \texttt{python -m unittest discover -s tests -t .}
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Recursos de observação: estados transitórios}
+\begin{minted}[fontsize=\scriptsize]{python}
+a = BitArray([False, True, True, True])        # 0111
+b = BitArray([False, False, False, False])     # 0000
+estrutural = RippleCarryAdder(a, b).sum        # somador de portas
+comportamental = BehavioralAdder(a, b)         # somador via inteiros
+estrutural.add_listener(lambda old, new: print(new))       # uma sonda = um listener
+comportamental.add_listener(lambda old, new: print(new))
+b.output = [False, False, False, True]         # 0111 + 0001 = 1000
+\end{minted}
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.64\textwidth}
+      \centering
+      \scriptsize
+      \begin{tabular}{l l l}
+        \toprule
+        \textbf{Estrutural} & \textbf{Comport.} & \textbf{O que aconteceu} \\
+        \midrule
+        \texttt{0110} & & bit 3 (LSB): $1+1 = 0$, vai 1 \\
+        \texttt{1110} & & o \textit{carry} corre até o bit 0 (MSB) primeiro \\
+        \texttt{1010} & & na volta, o bit 1 recalcula: $1+0+1 = 0$ \\
+        \texttt{1000} & \texttt{1000} & o bit 2 recalcula: valor final \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{itemize}\scriptsize
+        \item O estudante \textbf{vê o \textit{carry} andando}; o comportamental pula direto para o resultado.
+        \item Ressalva: a ordem vem da ordem de notificação (em profundidade), não de atrasos físicos.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Outros recursos: cada um é um \textit{listener}}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \textbf{\small Atividade de chaveamento}
+\begin{minted}[fontsize=\tiny]{python}
+mudancas = []
+for fa in somador.full_adders:
+    fa.sum.add_listener(lambda o, n: mudancas.append(1))
+    fa.carry_out.add_listener(lambda o, n: mudancas.append(1))
+b.output = [False] * 7 + [True]        # soma 1
+print(len(mudancas))  # 00000000: 1  |  01111111: 15
+\end{minted}
+      \textbf{\small Caminho da propagação}
+\begin{minted}[fontsize=\tiny]{python}
+def caminho(old, new):
+    pilha = [type(f.frame.f_locals["self"]).__name__
+             for f in inspect.stack()
+             if "self" in f.frame.f_locals]
+    print(" -> ".join(reversed(pilha)))
+somador.carry_out.add_listener(caminho)
+# BitArray -> BitSlice -> And -> Or -> And -> Or
+\end{minted}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \textbf{\small Sonda com asserção}
+\begin{minted}[fontsize=\tiny]{python}
+def sonda(old, new):
+    assert not (s.output[0] and r.output[0]), \
+        "combinação inválida S = R = 1"
+s.add_listener(sonda)
+r.add_listener(sonda)
+s.output = [True]   # set: ok
+r.output = [True]   # AssertionError na hora do erro
+\end{minted}
+      \textbf{\small Equivalência entre descrições}
+\begin{minted}[fontsize=\tiny]{python}
+for x, y in product(range(8), repeat=2):
+    a = BitArray(to_bits(x, 3))
+    b = BitArray(to_bits(y, 3))
+    assert (RippleCarryAdder(a, b).sum.output
+            == BehavioralAdder(a, b).output)
+# 64 combinações: equivalentes
+\end{minted}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  {\footnotesize Python comum, sem ferramenta extra. Código completo em \texttt{recursos\_observacao.py}.}
+\end{frame}
+
+\begin{frame}{Comparação dos recursos com outras ferramentas}
+  \centering\small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    \textbf{Recurso} & \textbf{Logisim} & \textbf{CircuitVerse} & \textbf{DigitalJS} & \textbf{Sim. HDL} & \textbf{MyHDL/PyRTL} & \textbf{Este trabalho} \\
+    \midrule
+    Valores a cada ciclo & I & F & F & F & F & Py \\
+    Transitórios & P & F & -- & P & -- & Py \\
+    Sondas e asserções & -- & F & -- & F & Py & Py \\
+    Atividade de chaveamento & -- & -- & -- & P & Py & Py \\
+    Caminho da propagação & -- & -- & -- & P & -- & Py \\
+    Equivalência & -- & F & -- & F & Py & Py \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{0.1cm}{\scriptsize I: interface; F: recurso pronto; P: parcial; Py: escrito em Python pelo usuário; --: não oferecido.}
+  \vspace{0.25cm}
+  \begin{block}{O diferencial não é ``só aqui existe''}
+    \small Nas outras ferramentas, cada recurso é uma funcionalidade pronta. Aqui, todos são escritos pelo estudante, sobre o mesmo mecanismo que faz o circuito funcionar.
+  \end{block}
+\end{frame}
+
+% =====================================================================
+\section{Conclusão}
+% =====================================================================
+
+\begin{frame}{Limitações}
+  \begin{itemize}\setlength{\itemsep}{6pt}
+    \item \textbf{Sem modelo de atraso}: propagação instantânea; suficiente para o comportamento lógico, não para temporização.
+    \item \textbf{Sem diagrama de tempo} nem interface gráfica: o foco é descrever o circuito em texto, como nas HDLs.
+    \item \textbf{Sem síntese}: não gera HDL nem chega a FPGA; não pretende substituir as HDLs.
+    \item Realimentação através de \textit{latches} depende da ordem de construção dos componentes.
+    \item Sem validação com estudantes em sala de aula.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusões}
+  \begin{block}{Resposta ao problema}
+    \small Uma biblioteca em Python puro, com propagação reativa, reproduz corretamente os conceitos introdutórios de circuitos digitais em um ambiente que o estudante já conhece.
+  \end{block}
+  \vspace{0.15cm}
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item Arquitetura reativa sobre o padrão \textit{Observer}, sem núcleo de simulação.
+    \item Descrições comportamentais e estruturais lado a lado, como nas HDLs.
+    \item Registrador construído só com portas, validado em um contador completo.
+    \item Recursos de observação e depuração construídos sobre o próprio mecanismo.
+    \item 13 testes automatizados; código e instruções em repositório público.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Trabalhos futuros}
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item \textbf{Validação pedagógica} em turmas de Circuitos e Técnicas Digitais, comparando com o ensino direto em VHDL.
+    \item Modelo de \textbf{atraso de propagação} (ciclos delta ou agendador com tempo simulado).
+    \item \textbf{Diagramas de tempo}, exportando o histórico dos sinais em VCD para o GTKWave.
+    \item Novos componentes: multiplexadores, decodificadores, \textit{reset} assíncrono.
+    \item Detecção automática de laços combinacionais inválidos.
+  \end{itemize}
+\end{frame}
+
+% --- Encerramento ---
+{\setbeamertemplate{footline}{}\setbeamertemplate{headline}{}
+\setbeamercolor{background canvas}{bg=azulfundo}
+\begin{frame}[plain]
+  \begin{center}
+    \vspace{0.2cm}
+    {\color{white}\bfseries\Large Uma Biblioteca de Simulação de Circuitos Digitais\\em Python com Propagação Reativa\par}
+    \vspace{0.35cm}
+    {\color{white}\bfseries\small Cainã Rinaldi Esteche\par}
+    \vspace{0.35cm}
+    {\color{white}\bfseries\fontsize{34}{38}\selectfont Obrigado!\par}
+    \vspace{0.3cm}
+    \colorbox{white}{\qrcode[height=1.5cm]{https://github.com/mamodo123/simulador-circuitos-reativo}}\par
+    \vspace{0.1cm}
+    {\color{white}\scriptsize github.com/mamodo123/simulador-circuitos-reativo\par}
+  \end{center}
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=south west] at ($(current page.south west)+(0.4,0.3)$) {\includegraphics[height=1.3cm]{brasao_ufsc_crest.png}};
+  \end{tikzpicture}
+\end{frame}
+}
+
+% =====================================================================
+\appendix
+\section{Referências}
+% =====================================================================
+
+\begin{frame}{Referências}
+  \scriptsize
+  ASHENDEN, P. J. \textbf{The Designer's Guide to VHDL}. 3. ed. Amsterdam: Morgan Kaufmann, 2008.\par\medskip
+  AZEVEDO, F. S. T. de. \textbf{FPGA como ferramenta de ensino de engenharia}. Monografia (Graduação em Engenharia de Controle e Automação) --- Fundação Presidente Antônio Carlos, Conselheiro Lafaiete, 2017.\par\medskip
+  BAINOMUGISHA, E. et al. A survey on reactive programming. \textbf{ACM Computing Surveys}, New York, v. 45, n. 4, p. 1-34, ago. 2013.\par\medskip
+  DÔNDICI, F. et al. Um mapeamento sistemático da literatura sobre jogos educacionais digitais para o ensino de Circuitos Lógicos. In: SIMPÓSIO BRASILEIRO DE EDUCAÇÃO EM COMPUTAÇÃO (EDUCOMP), 5., 2025, Juiz de Fora. \textbf{Anais [...]}. Porto Alegre: SBC, 2025. p. 240-254.\par\medskip
+  ESTECHE, C. R. \textbf{Simulador de Circuitos Digitais com Propagação Reativa}. 2026. Repositório de código-fonte. Disponível em: \url{https://github.com/mamodo123/simulador-circuitos-reativo}.\par\medskip
+  FUKAO, A. T. et al. Estudo sobre evasão nos cursos de Computação da Universidade Estadual de Maringá. In: SIMPÓSIO BRASILEIRO DE EDUCAÇÃO EM COMPUTAÇÃO (EDUCOMP), 3., 2023, On-line. \textbf{Anais [...]}. Porto Alegre: SBC, 2023. p. 86-96.\par\medskip
+  GAMMA, E. et al. \textbf{Design Patterns}: Elements of Reusable Object-Oriented Software. Reading, MA: Addison-Wesley, 1995.\par\medskip
+  SANTINI, L. F. de S. da L. et al. Jogos educativos no ensino de Circuitos Digitais: um mapeamento sistemático. In: SIMPÓSIO BRASILEIRO DE JOGOS E ENTRETENIMENTO DIGITAL (SBGAMES), 22., 2023, Rio Grande. \textbf{Anais Estendidos [...]}. Porto Alegre: SBC, 2023. p. 814-825.\par
+\end{frame}
+
+% =====================================================================
+\section{Reserva}
+% =====================================================================
+
+\begin{frame}{Reserva: contadores com os dois registradores}
+  \centering\small
+  \begin{tabular}{c l l}
+    \toprule
+    \textbf{Pulso} & \textbf{\texttt{BehavioralRegister}} & \textbf{\texttt{DFlipFlopRegister}} \\
+    \midrule
+    inicial & \texttt{None} & 111 \\
+    1 & 001 & 000 \\
+    2 & 010 & 001 \\
+    3 & 011 & 010 \\
+    4 & 100 & 011 \\
+    5 & 101 & 100 \\
+    6 & 110 & 101 \\
+    7 & 111 (\texttt{carry\_out}=1) & 110 \\
+    8 & 000 & 111 (\texttt{carry\_out}=1) \\
+    9 & 001 & 000 \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{0.3cm}
+  {\footnotesize Mesma sequência, defasada de uma posição: o valor inicial do registrador de portas (111) é fixado pelo \textit{proxy} dos \textit{latches} SR.}
+\end{frame}
+
+\begin{frame}[fragile]{Reserva: o defeito encontrado pelos testes}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Antes}
+\begin{minted}{python}
+def trigger_change(self, old, new):
+    if old != new and new:
+        ...  # captura data_in
+\end{minted}
+      {\footnotesize Com \textit{clock} \texttt{[False]}, \texttt{new = [False]} é uma lista não vazia, logo \textbf{verdadeira}: captura também na descida.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Depois}
+\begin{minted}{python}
+def _is_high(value):
+    if isinstance(value, list):
+        return bool(value) and bool(value[0])
+    return bool(value)
+
+def trigger_change(self, old, new):
+    if not _is_high(old) and _is_high(new):
+        ...  # captura data_in
+\end{minted}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Reserva: por que os circuitos estabilizam}
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item \textbf{Circuito acíclico}: cada componente é notificado uma vez por mudança de entrada; termina em número finito de passos.
+    \item \textbf{Realimentação via registrador comportamental}: só propaga na borda de \textit{clock}, não a cada mudança intermediária.
+    \item \textbf{Realimentação via \textit{latches}}: termina graças ao filtro por igualdade e à ordem de notificação (mestre antes de escravo).
+    \item Sem essa ordem, o \textit{flip-flop toggle} viraria um laço combinacional com uma única inversão, sem ponto fixo.
+  \end{itemize}
+\end{frame}
+
+\end{document}
