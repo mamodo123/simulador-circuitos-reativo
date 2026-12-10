@@ -54,3 +54,6 @@ artigo/*.log
 artigo/*.bbl
 artigo/*.blg
 artigo/*.out
+
+# pdfx: metadados XMP gerados
+latex/pdfa.xmpi

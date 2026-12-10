@@ -1,6 +1,10 @@
 \PassOptionsToPackage{english}{babel}
 \documentclass[12pt, a4paper, oneside]{abntex2}
 
+% --- PDF/A-2b (exigido pelo Repositório Institucional da UFSC) ---
+% Metadados em main.xmpdata. O pdfx carrega o hyperref.
+\usepackage[a-2b]{pdfx}
+
 % --- Pacotes ---
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -10,7 +14,6 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{amsmath}
-\usepackage{hyperref}
 \hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black}
 \usepackage{caption}
 \captionsetup[figure]{position=top}
@@ -177,16 +180,5 @@ Computer Science students often face an abrupt transition between programming in
 \partapendices
 \input{capitulos/apendices}
 \end{apendicesenv}
-
-% --- ANEXOS ---
-\begin{anexosenv}
-\partanexos
-\chapter{Artigo}
-\label{an:artigo}
-
-Este anexo reproduz o artigo científico elaborado a partir deste trabalho, no formato da Sociedade Brasileira de Computação (SBC).
-
-\includepdf[pages=-, scale=0.85, frame, pagecommand={}]{../artigo/artigo.pdf}
-\end{anexosenv}
 
 \end{document}
